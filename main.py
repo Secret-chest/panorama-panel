@@ -220,15 +220,24 @@ for subclass in subclasses:
     applets_by_name[subclass.__name__] = subclass
 
 
+PANEL_POSITIONS = {
+    "top": Gtk.PositionType.TOP,
+    "bottom": Gtk.PositionType.BOTTOM,
+    "left": Gtk.PositionType.LEFT,
+    "right": Gtk.PositionType.RIGHT,
+}
+
+
 with open(get_config_file(), "r") as config_file:
     yaml_loader = yaml.YAML(typ="rt")
     yaml_file = yaml_loader.load(config_file)
     for panel_data in yaml_file["panels"]:
-        position = panel_data["position"]
+        position = PANEL_POSITIONS[panel_data["position"]]
         monitor_index = panel_data["monitor"]
+        monitor = monitors[monitor_index]
         size = panel_data["size"]
 
-        panel = Panel(position, monitor_index, size)
+        panel = Panel(monitor, position, size)
         panels.append(panel)
         panel.show()
 
