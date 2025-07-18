@@ -1,0 +1,8 @@
+panels:
+  - position: top
+    monitor: 0
+    size: 40
+    applets:
+      left:
+        - LabelApplet:
+            label: "Hello, world"

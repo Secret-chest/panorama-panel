@@ -1,0 +1,102 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="CssUnknownProperty" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="myCustomPropertiesEnabled" value="true" />
+      <option name="myIgnoreVendorSpecificProperties" value="false" />
+      <option name="myCustomPropertiesList">
+        <value>
+          <list size="2">
+            <item index="0" class="java.lang.String" itemvalue="r" />
+            <item index="1" class="java.lang.String" itemvalue="view-transition-name" />
+          </list>
+        </value>
+      </option>
+    </inspection_tool>
+    <inspection_tool class="HtmlUnknownAttribute" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="myValues">
+        <value>
+          <list size="7">
+            <item index="0" class="java.lang.String" itemvalue="hx-put" />
+            <item index="1" class="java.lang.String" itemvalue="hx-vals" />
+            <item index="2" class="java.lang.String" itemvalue="hx-trigger" />
+            <item index="3" class="java.lang.String" itemvalue="hx-post" />
+            <item index="4" class="java.lang.String" itemvalue="hx-headers" />
+            <item index="5" class="java.lang.String" itemvalue="hx-include" />
+            <item index="6" class="java.lang.String" itemvalue="hx-swap" />
+          </list>
+        </value>
+      </option>
+      <option name="myCustomValuesEnabled" value="true" />
+    </inspection_tool>
+    <inspection_tool class="HtmlUnknownTag" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="myValues">
+        <value>
+          <list size="19">
+            <item index="0" class="java.lang.String" itemvalue="nobr" />
+            <item index="1" class="java.lang.String" itemvalue="noembed" />
+            <item index="2" class="java.lang.String" itemvalue="comment" />
+            <item index="3" class="java.lang.String" itemvalue="noscript" />
+            <item index="4" class="java.lang.String" itemvalue="embed" />
+            <item index="5" class="java.lang.String" itemvalue="script" />
+            <item index="6" class="java.lang.String" itemvalue="page" />
+            <item index="7" class="java.lang.String" itemvalue="bigtext" />
+            <item index="8" class="java.lang.String" itemvalue="iconify-icon" />
+            <item index="9" class="java.lang.String" itemvalue="x-buttonbox" />
+            <item index="10" class="java.lang.String" itemvalue="x-frame" />
+            <item index="11" class="java.lang.String" itemvalue="x-vbox" />
+            <item index="12" class="java.lang.String" itemvalue="x-hbox" />
+            <item index="13" class="java.lang.String" itemvalue="x-notebook" />
+            <item index="14" class="java.lang.String" itemvalue="x-tab" />
+            <item index="15" class="java.lang.String" itemvalue="x-codeline" />
+            <item index="16" class="java.lang.String" itemvalue="x-viewport" />
+            <item index="17" class="java.lang.String" itemvalue="foreignObject" />
+            <item index="18" class="java.lang.String" itemvalue="x-rows" />
+          </list>
+        </value>
+      </option>
+      <option name="myCustomValuesEnabled" value="true" />
+    </inspection_tool>
+    <inspection_tool class="JupyterPackageInspection" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="PyInterpreterInspection" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="PyPep8Inspection" enabled="true" level="TEXT ATTRIBUTES" enabled_by_default="true" editorAttributes="CONSIDERATION_ATTRIBUTES">
+      <option name="ignoredErrors">
+        <list>
+          <option value="E501" />
+          <option value="E402" />
+          <option value="E741" />
+        </list>
+      </option>
+    </inspection_tool>
+    <inspection_tool class="PyPep8NamingInspection" enabled="true" level="WEAK WARNING" enabled_by_default="true">
+      <option name="ignoredErrors">
+        <list>
+          <option value="N802" />
+          <option value="N806" />
+          <option value="N803" />
+        </list>
+      </option>
+    </inspection_tool>
+    <inspection_tool class="PyShadowingBuiltinsInspection" enabled="true" level="WEAK WARNING" enabled_by_default="true">
+      <option name="ignoredNames">
+        <list>
+          <option value="input" />
+        </list>
+      </option>
+    </inspection_tool>
+    <inspection_tool class="PyStubPackagesAdvertiser" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="PyGObject-stubs==2.12.0" />
+        </list>
+      </option>
+    </inspection_tool>
+    <inspection_tool class="PyUnresolvedReferencesInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredIdentifiers">
+        <list>
+          <option value="main.struct" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>
