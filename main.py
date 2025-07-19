@@ -252,7 +252,6 @@ with open(get_config_file(), "r") as config_file:
                 item = list(applet.items())[0]
                 AppletClass = applets_by_name[item[0]]
                 options = item[1]
-
                 applet_widget = AppletClass(orientation=panel.get_orientation(), config=options)
 
                 area.append(applet_widget)

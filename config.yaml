@@ -5,4 +5,7 @@ panels:
     applets:
       left:
         - LabelApplet:
-            label: "Hello, world"
+            text: "Hello, world"
+      right:
+        - ClockApplet:
+            formatting: "%T, %a %-d %b %Y"
