@@ -1,0 +1,70 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.96.1 -->
+<interface>
+  <!-- interface-name panorama-clock-options.ui -->
+  <requires lib="gtk" version="4.0"/>
+  <template class="ClockOptions" parent="GtkWindow">
+    <property name="default-height">320</property>
+    <property name="default-width">576</property>
+    <property name="title" translatable="yes">Clock options</property>
+    <child>
+      <object class="GtkScrolledWindow">
+        <child>
+          <object class="GtkViewport">
+            <child>
+              <object class="GtkBox">
+                <property name="margin-bottom">32</property>
+                <property name="margin-end">32</property>
+                <property name="margin-start">32</property>
+                <property name="margin-top">32</property>
+                <property name="orientation">vertical</property>
+                <property name="spacing">4</property>
+                <child>
+                  <object class="GtkFrame">
+                    <property name="label-widget">
+                      <object class="GtkLabel">
+                        <property name="label" translatable="yes">Formatting</property>
+                        <attributes>
+                          <attribute name="weight" value="bold"/>
+                        </attributes>
+                      </object>
+                    </property>
+                    <child>
+                      <object class="GtkListBox">
+                        <property name="activate-on-single-click">False</property>
+                        <property name="selection-mode">none</property>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <child>
+                              <object class="GtkBox">
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">Time format
+&lt;span font_weight="light"&gt;Using &lt;tt&gt;strftime()&lt;/tt&gt; syntax. Note: using seconds may increase system load.&lt;/span&gt;</property>
+                                    <property name="use-markup">True</property>
+                                    <property name="wrap">True</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="format_entry">
+                                    <property name="placeholder-text">strftime format</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>
