@@ -22,6 +22,8 @@ class ClockOptions(Gtk.Window):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
+        self.connect("close-request", lambda *args: self.destroy())
+
 
 class ClockApplet(panorama_panel.Applet):
     name = "Clock"
@@ -99,10 +101,15 @@ class ClockApplet(panorama_panel.Applet):
         self.set_time()
 
     def show_options(self, _0=None, _1=None):
-        if not self.options_window:
+        if self.options_window is None:
             self.options_window = ClockOptions()
             self.options_window.format_entry.set_text(self.formatting)
             self.options_window.format_entry.connect("changed", self.update_formatting)
+
+            def reset_window(*args):
+                self.options_window = None
+
+            self.options_window.connect("close-request", reset_window)
         self.options_window.present()
 
     def set_time(self):

@@ -60,7 +60,6 @@ class ManagerWindow(Gtk.Window):
 
     def on_destroy(self, widget):
         global manager_window
-        print("Destroyed")
         self.destroy()
         manager_window = None
 
