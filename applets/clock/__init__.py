@@ -131,4 +131,4 @@ class ClockApplet(panorama_panel.Applet):
         return False   # Do not rerun the current timeout; a new one has been scheduled
 
     def get_config(self):
-        return {"text": self.label.get_text()}
+        return {"formatting": self.formatting}

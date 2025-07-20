@@ -1,11 +1,12 @@
 panels:
-  - position: top
-    monitor: 0
-    size: 40
-    applets:
-      left:
-        - LabelApplet:
-            text: "Hello, world"
-      right:
-        - ClockApplet:
-            formatting: "%T, %a %-d %b %Y"
+- position: top
+  monitor: 0
+  size: 40
+  applets:
+    left:
+    - LabelApplet:
+        text: Hello, world
+    centre: []
+    right:
+    - ClockApplet:
+        formatting: '%T, %a %-d %b %Y'
