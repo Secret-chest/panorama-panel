@@ -31,10 +31,10 @@
                     </property>
                     <child>
                       <object class="GtkListBox">
-                        <property name="activate-on-single-click">False</property>
                         <property name="selection-mode">none</property>
                         <child>
                           <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
                             <child>
                               <object class="GtkBox">
                                 <child>

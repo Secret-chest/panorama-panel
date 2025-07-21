@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 import sys
 import importlib
@@ -21,6 +23,35 @@ sys.path.insert(0, str((Path(__file__).parent / "shared").resolve()))
 import panorama_panel
 
 
+@Gtk.Template(filename="panel-manager.ui")
+class PanelManager(Gtk.Window):
+    __gtype_name__ = "PanelManager"
+
+    panel_editing_switch = Gtk.Template.Child()
+
+    def __init__(self, application: Gtk.Application, **kwargs):
+        super().__init__(application=application, **kwargs)
+
+        self.connect("close-request", lambda *args: self.destroy())
+
+        action_group = Gio.SimpleActionGroup()
+
+        toggle_edit_mode_action = Gio.SimpleAction(name="toggle-edit-mode-switch")
+        action_group.add_action(toggle_edit_mode_action)
+        toggle_edit_mode_action.connect("activate", lambda *args: self.panel_editing_switch.set_active(not self.panel_editing_switch.get_active()))
+
+        self.insert_action_group("win", action_group)
+        if isinstance(self.get_application(), PanoramaPanel):
+            self.panel_editing_switch.set_active(application.edit_mode)
+        self.panel_editing_switch.connect("state-set", self.set_edit_mode)
+
+        self.connect("close-request", lambda *args: self.destroy())
+
+    def set_edit_mode(self, switch, value):
+        if isinstance(self.get_application(), PanoramaPanel):
+            self.get_application().set_edit_mode(value)
+
+
 def get_applet_directories():
     data_home = Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local" / "share"))
     data_dirs = [Path(d) for d in os.getenv("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")]
@@ -33,42 +64,6 @@ def get_config_file():
     config_home = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
 
     return config_home / "panorama-panel" / "config.yaml"
-
-
-class ManagerWindow(Gtk.Window):
-    def __init__(self):
-        super().__init__()
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.set_child(box)
-        switch_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        self.edit_mode_switch = Gtk.Switch()
-        switch_box.append(self.edit_mode_switch)
-        edit_mode_label = Gtk.Label()
-        edit_mode_label.set_text("Panel editing")
-        edit_mode_label.set_mnemonic_widget(self.edit_mode_switch)
-        switch_box.append(edit_mode_label)
-        box.append(switch_box)
-
-        self.edit_mode_switch.connect("state-set", self.set_edit_mode)
-
-        self.set_title("Panel configuration")
-
-        self.connect("close-request", self.on_destroy)
-
-    def on_destroy(self, widget):
-        self.destroy()
-        if self.get_application():
-            self.get_application().manager_window = None
-
-    def set_edit_mode(self, switch, value):
-        print(f"Editing is {value}")
-
-        if value:
-            for panel in panels:
-                panel.set_edit_mode(True)
-        else:
-            for panel in panels:
-                panel.set_edit_mode(False)
 
 
 class AppletArea(Gtk.Box):
@@ -160,8 +155,8 @@ class Panel(Gtk.Window):
         print("Showing manager")
         if self.get_application():
             if not self.get_application().manager_window:
-                self.get_application().manager_window = ManagerWindow()
-                self.get_application().manager_window.set_application(self.get_application())
+                self.get_application().manager_window = PanelManager(self.get_application())
+                self.get_application().manager_window.connect("close-request", self.get_application().reset_manager_window)
             self.get_application().manager_window.present()
 
     def get_orientation(self):
@@ -220,6 +215,7 @@ class PanoramaPanel(Gtk.Application):
         self.applets_by_name = {}
         self.panels = []
         self.manager_window = None
+        self.edit_mode = False
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -296,6 +292,14 @@ class PanoramaPanel(Gtk.Application):
         print("Shutting down")
         Gtk.Application.do_shutdown(self)
         self.save_config()
+
+    def set_edit_mode(self, value):
+        self.edit_mode = value
+        for panel in self.panels:
+            panel.set_edit_mode(value)
+
+    def reset_manager_window(self, *args):
+        self.manager_window = None
 
 
 if __name__ == "__main__":
