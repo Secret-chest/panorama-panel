@@ -75,6 +75,7 @@ class PanelConfigurator(Gtk.Frame):
             applet = area.get_first_child()
             while applet:
                 applet.set_orientation(self.panel.get_orientation())
+                applet.set_panel_position(self.panel.position)
                 applet.queue_resize()
                 applet = applet.get_next_sibling()
 
@@ -383,6 +384,7 @@ class PanoramaPanel(Gtk.Application):
                         AppletClass = self.applets_by_name[item[0]]
                         options = item[1]
                         applet_widget = AppletClass(orientation=panel.get_orientation(), config=options)
+                        applet_widget.set_panel_position(panel.position)
 
                         area.append(applet_widget)
 

@@ -19,3 +19,25 @@ class Applet(Gtk.Box):
 
     def get_config(self):
         return {}
+
+    def set_panel_position(self, position: Gtk.PositionType):
+        return
+
+
+def get_panel_position(applet: Applet) -> Gtk.PositionType:
+    return applet.get_root().position
+
+
+OPPOSITE_POSITION = {
+    Gtk.PositionType.TOP: Gtk.PositionType.BOTTOM,
+    Gtk.PositionType.BOTTOM: Gtk.PositionType.TOP,
+    Gtk.PositionType.LEFT: Gtk.PositionType.RIGHT,
+    Gtk.PositionType.RIGHT: Gtk.PositionType.LEFT,
+}
+
+POSITION_TO_ARROW = {
+    Gtk.PositionType.TOP: Gtk.ArrowType.UP,
+    Gtk.PositionType.BOTTOM: Gtk.ArrowType.DOWN,
+    Gtk.PositionType.LEFT: Gtk.ArrowType.LEFT,
+    Gtk.PositionType.RIGHT: Gtk.ArrowType.RIGHT,
+}

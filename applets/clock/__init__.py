@@ -132,3 +132,7 @@ class ClockApplet(panorama_panel.Applet):
 
     def get_config(self):
         return {"formatting": self.formatting}
+
+    def set_panel_position(self, position):
+        self.popover.set_position(panorama_panel.OPPOSITE_POSITION[position])
+        self.button.set_direction(panorama_panel.POSITION_TO_ARROW[panorama_panel.OPPOSITE_POSITION[position]])
