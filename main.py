@@ -51,6 +51,12 @@ class PanelManager(Gtk.Window):
         if isinstance(self.get_application(), PanoramaPanel):
             self.get_application().set_edit_mode(value)
 
+    @Gtk.Template.Callback()
+    def save_settings(self, *args):
+        if isinstance(self.get_application(), PanoramaPanel):
+            print("Saving settings as user requested")
+            self.get_application().save_config()
+
 
 def get_applet_directories():
     data_home = Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local" / "share"))
