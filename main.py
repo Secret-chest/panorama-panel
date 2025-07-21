@@ -16,18 +16,93 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 
-from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio
+from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio, GObject
 
 sys.path.insert(0, str((Path(__file__).parent / "shared").resolve()))
 
 import panorama_panel
 
 
+@Gtk.Template(filename="panel-configurator.ui")
+class PanelConfigurator(Gtk.Frame):
+    __gtype_name__ = "PanelConfigurator"
+
+    panel_size_adjustment: Gtk.Adjustment = Gtk.Template.Child()
+    monitor_number_adjustment: Gtk.Adjustment = Gtk.Template.Child()
+    top_position_radio: Gtk.CheckButton = Gtk.Template.Child()
+    bottom_position_radio: Gtk.CheckButton = Gtk.Template.Child()
+    left_position_radio: Gtk.CheckButton = Gtk.Template.Child()
+    right_position_radio: Gtk.CheckButton = Gtk.Template.Child()
+
+    def __init__(self, panel: Panel, **kwargs):
+        super().__init__(**kwargs)
+        self.panel = panel
+        self.panel_size_adjustment.set_value(panel.size)
+
+        match self.panel.position:
+            case Gtk.PositionType.TOP:
+                self.top_position_radio.set_active(True)
+            case Gtk.PositionType.BOTTOM:
+                self.bottom_position_radio.set_active(True)
+            case Gtk.PositionType.LEFT:
+                self.left_position_radio.set_active(True)
+            case Gtk.PositionType.RIGHT:
+                self.right_position_radio.set_active(True)
+
+        self.top_position_radio.panel_position_target = Gtk.PositionType.TOP
+        self.bottom_position_radio.panel_position_target = Gtk.PositionType.BOTTOM
+        self.left_position_radio.panel_position_target = Gtk.PositionType.LEFT
+        self.right_position_radio.panel_position_target = Gtk.PositionType.RIGHT
+
+    @Gtk.Template.Callback()
+    def update_panel_size(self, adjustment: Gtk.Adjustment):
+        if not self.get_root():
+            return
+        self.panel.set_size(int(adjustment.get_value()))
+
+    @Gtk.Template.Callback()
+    def move_panel(self, button: Gtk.CheckButton):
+        if not self.get_root():
+            return
+        if not button.get_active():
+            return
+        print("Moving panel")
+        self.panel.set_position(button.panel_position_target)
+        self.update_panel_size(self.panel_size_adjustment)
+
+        # Make the applets aware of the changed orientation
+        for area in (self.panel.left_area, self.panel.centre_area, self.panel.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.set_orientation(self.panel.get_orientation())
+                applet.queue_resize()
+                applet = applet.get_next_sibling()
+
+    @Gtk.Template.Callback()
+    def move_to_monitor(self, adjustment: Gtk.Adjustment):
+        if not self.get_root():
+            return
+        app: PanoramaPanel = self.get_root().get_application()
+        monitor = app.monitors[int(self.monitor_number_adjustment.get_value())]
+        self.panel.unmap()
+        Gtk4LayerShell.set_monitor(self.panel, monitor)
+        self.panel.show()
+
+
+PANEL_POSITIONS_HUMAN = {
+    Gtk.PositionType.TOP: "top",
+    Gtk.PositionType.BOTTOM: "bottom",
+    Gtk.PositionType.LEFT: "left",
+    Gtk.PositionType.RIGHT: "right",
+}
+
+
 @Gtk.Template(filename="panel-manager.ui")
 class PanelManager(Gtk.Window):
     __gtype_name__ = "PanelManager"
 
-    panel_editing_switch = Gtk.Template.Child()
+    panel_editing_switch: Gtk.Switch = Gtk.Template.Child()
+    panel_stack: Gtk.Stack = Gtk.Template.Child()
 
     def __init__(self, application: Gtk.Application, **kwargs):
         super().__init__(application=application, **kwargs)
@@ -46,6 +121,20 @@ class PanelManager(Gtk.Window):
         self.panel_editing_switch.connect("state-set", self.set_edit_mode)
 
         self.connect("close-request", lambda *args: self.destroy())
+
+        if isinstance(self.get_application(), PanoramaPanel):
+            app: PanoramaPanel = self.get_application()
+            for panel in app.panels:
+                configurator = PanelConfigurator(panel)
+                self.panel_stack.add_child(configurator)
+                configurator.monitor_number_adjustment.set_upper(len(app.monitors))
+
+        self.panel_stack.set_visible_child(self.panel_stack.get_first_child())
+        self.panel_stack.connect("notify::visible-child", self.set_visible_panel)
+        self.panel_stack.notify("visible-child")
+
+    def set_visible_panel(self, stack: Gtk.Stack, pspec: GObject.ParamSpec):
+        panel: Panel = stack.get_visible_child().panel
 
     def set_edit_mode(self, switch, value):
         if isinstance(self.get_application(), PanoramaPanel):
@@ -87,30 +176,22 @@ class AppletArea(Gtk.Box):
 class Panel(Gtk.Window):
     def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, monitor_index: int = 0):
         super().__init__(application=application)
-        self.set_default_size(800, size)
         self.set_decorated(False)
-        self.position = position
+        self.position = None
         self.monitor_index = monitor_index
-        self.size = size
 
         Gtk4LayerShell.init_for_window(self)
+        Gtk4LayerShell.set_monitor(self, monitor)
 
         Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
 
         Gtk4LayerShell.auto_exclusive_zone_enable(self)
-        Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, True)
-        Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.LEFT, True)
-        Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.RIGHT, True)
 
         box = Gtk.CenterBox()
 
-        match position:
-            case Gtk.PositionType.TOP | Gtk.PositionType.BOTTOM:
-                box.set_orientation(Gtk.Orientation.HORIZONTAL)
-            case Gtk.PositionType.LEFT | Gtk.PositionType.RIGHT:
-                box.set_orientation(Gtk.Orientation.VERTICAL)
-
         self.set_child(box)
+        self.set_position(position)
+        self.set_size(size)
 
         self.left_area = AppletArea(orientation=box.get_orientation())
         self.centre_area = AppletArea(orientation=box.get_orientation())
@@ -169,6 +250,44 @@ class Panel(Gtk.Window):
         box = self.get_first_child()
         return box.get_orientation()
 
+    def set_size(self, value: int):
+        self.size = int(value)
+        if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
+            self.set_size_request(800, self.size)
+            self.set_default_size(800, self.size)
+        else:
+            self.set_size_request(self.size, 600)
+            self.set_default_size(self.size, 600)
+
+    def set_position(self, position: Gtk.PositionType):
+        self.position = position
+        match self.position:
+            case Gtk.PositionType.TOP:
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.BOTTOM, False)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.LEFT, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.RIGHT, True)
+            case Gtk.PositionType.BOTTOM:
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, False)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.BOTTOM, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.LEFT, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.RIGHT, True)
+            case Gtk.PositionType.LEFT:
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.RIGHT, False)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.LEFT, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.BOTTOM, True)
+            case Gtk.PositionType.RIGHT:
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.LEFT, False)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.RIGHT, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, True)
+                Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.BOTTOM, True)
+        box = self.get_first_child()
+        match self.position:
+            case Gtk.PositionType.TOP | Gtk.PositionType.BOTTOM:
+                box.set_orientation(Gtk.Orientation.HORIZONTAL)
+            case Gtk.PositionType.LEFT | Gtk.PositionType.RIGHT:
+                box.set_orientation(Gtk.Orientation.VERTICAL)
 
 def get_all_subclasses(klass: type) -> list[type]:
     subclasses = []
@@ -218,8 +337,8 @@ class PanoramaPanel(Gtk.Application):
         super().__init__(application_id="com.roundabout_host.panorama.panel")
         self.display = Gdk.Display.get_default()
         self.monitors = self.display.get_monitors()
-        self.applets_by_name = {}
-        self.panels = []
+        self.applets_by_name: dict[str, panorama_panel.Applet] = {}
+        self.panels: list[Panel] = []
         self.manager_window = None
         self.edit_mode = False
 
@@ -243,6 +362,8 @@ class PanoramaPanel(Gtk.Application):
             for panel_data in yaml_file["panels"]:
                 position = PANEL_POSITIONS[panel_data["position"]]
                 monitor_index = panel_data["monitor"]
+                if monitor_index >= len(self.monitors):
+                    continue
                 monitor = self.monitors[monitor_index]
                 size = panel_data["size"]
 

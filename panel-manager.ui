@@ -8,122 +8,83 @@
     <property name="default-width">576</property>
     <property name="title" translatable="yes">Panel management</property>
     <child>
-      <object class="GtkScrolledWindow">
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
         <child>
-          <object class="GtkViewport">
+          <object class="GtkCenterBox">
+            <property name="margin-bottom">8</property>
+            <property name="margin-end">8</property>
+            <property name="margin-start">8</property>
+            <property name="margin-top">8</property>
+            <child type="end">
+              <object class="GtkButton" id="next_panel_button">
+                <property name="action-name">win.next-panel</property>
+                <property name="icon-name">go-next-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Next panel</property>
+              </object>
+            </child>
+            <child type="start">
+              <object class="GtkButton" id="previous_panel_button">
+                <property name="action-name">win.previous-panel</property>
+                <property name="has-tooltip">True</property>
+                <property name="icon-name">go-previous-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Previous panel</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">True</property>
+            <child>
+              <object class="GtkViewport">
+                <child>
+                  <object class="GtkStack" id="panel_stack">
+                    <property name="margin-end">16</property>
+                    <property name="margin-start">16</property>
+                    <property name="transition-type">slide-left-right</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="hexpand">True</property>
+            <property name="margin-bottom">8</property>
+            <property name="margin-end">8</property>
+            <property name="margin-start">8</property>
+            <property name="margin-top">8</property>
+            <child>
+              <object class="GtkButton" id="save_now_button">
+                <property name="has-tooltip">True</property>
+                <property name="label" translatable="yes">_Save settings now</property>
+                <property name="tooltip-text" translatable="yes">The configuration is also saved when exiting the app.</property>
+                <property name="use-underline">True</property>
+                <signal name="clicked" handler="save_settings"/>
+                <style>
+                  <class name="suggested-action"/>
+                </style>
+              </object>
+            </child>
             <child>
               <object class="GtkBox">
-                <property name="margin-bottom">32</property>
-                <property name="margin-end">32</property>
-                <property name="margin-start">32</property>
-                <property name="margin-top">32</property>
-                <property name="orientation">vertical</property>
-                <property name="spacing">4</property>
+                <property name="halign">end</property>
                 <child>
-                  <object class="GtkFrame">
-                    <property name="label-widget">
-                      <object class="GtkLabel">
-                        <property name="label" translatable="yes">General options</property>
-                        <attributes>
-                          <attribute name="weight" value="bold"/>
-                        </attributes>
-                      </object>
-                    </property>
-                    <child>
-                      <object class="GtkListBox">
-                        <property name="selection-mode">none</property>
-                        <child>
-                          <object class="GtkListBoxRow">
-                            <property name="action-name">win.toggle-edit-mode-switch</property>
-                            <child>
-                              <object class="GtkBox">
-                                <child>
-                                  <object class="GtkLabel">
-                                    <property name="hexpand">True</property>
-                                    <property name="label" translatable="yes">Panel _editing mode</property>
-                                    <property name="mnemonic-widget">panel_editing_switch</property>
-                                    <property name="use-underline">True</property>
-                                    <property name="wrap">True</property>
-                                    <property name="xalign">0.0</property>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkSwitch" id="panel_editing_switch">
-                                    <property name="halign">end</property>
-                                    <property name="valign">center</property>
-                                  </object>
-                                </child>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkListBoxRow">
-                            <property name="activatable">False</property>
-                            <child>
-                              <object class="GtkBox">
-                                <property name="orientation">vertical</property>
-                                <property name="spacing">4</property>
-                                <child>
-                                  <object class="GtkButton" id="save_now_button">
-                                    <property name="label" translatable="yes">_Save settings now</property>
-                                    <property name="use-underline">True</property>
-                                    <signal name="clicked" handler="save_settings"/>
-                                    <style>
-                                      <class name="suggested-action"/>
-                                    </style>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkLabel">
-                                    <property name="hexpand">True</property>
-                                    <property name="label" translatable="yes">The configuration is also saved when exiting the app.</property>
-                                    <property name="wrap">True</property>
-                                    <property name="xalign">0.0</property>
-                                  </object>
-                                </child>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
+                  <object class="GtkLabel">
+                    <property name="hexpand">True</property>
+                    <property name="label" translatable="yes">Panel _editing mode</property>
+                    <property name="mnemonic-widget">panel_editing_switch</property>
+                    <property name="use-underline">True</property>
+                    <property name="wrap">True</property>
+                    <property name="xalign">0.0</property>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkBox">
-                    <property name="orientation">vertical</property>
-                    <property name="spacing">4</property>
-                    <child>
-                      <object class="GtkCenterBox">
-                        <child type="center">
-                          <object class="GtkLabel" id="current_panel_label">
-                            <property name="justify">center</property>
-                            <property name="label" translatable="yes">No panel selected</property>
-                          </object>
-                        </child>
-                        <child type="end">
-                          <object class="GtkButton" id="next_panel_button">
-                            <property name="action-name">win.next-panel</property>
-                            <property name="icon-name">go-next-symbolic</property>
-                            <property name="tooltip-text" translatable="yes">Next panel</property>
-                          </object>
-                        </child>
-                        <child type="start">
-                          <object class="GtkButton" id="previous_panel_button">
-                            <property name="action-name">win.previous-panel</property>
-                            <property name="has-tooltip">True</property>
-                            <property name="icon-name">go-previous-symbolic</property>
-                            <property name="tooltip-text" translatable="yes">Previous panel</property>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkStack">
-                        <property name="transition-type">slide-left-right</property>
-                      </object>
-                    </child>
+                  <object class="GtkSwitch" id="panel_editing_switch">
+                    <property name="halign">end</property>
+                    <property name="valign">center</property>
                   </object>
                 </child>
               </object>
