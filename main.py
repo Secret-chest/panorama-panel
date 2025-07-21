@@ -112,9 +112,13 @@ class PanelManager(Gtk.Window):
 
         action_group = Gio.SimpleActionGroup()
 
-        toggle_edit_mode_action = Gio.SimpleAction(name="toggle-edit-mode-switch")
-        action_group.add_action(toggle_edit_mode_action)
-        toggle_edit_mode_action.connect("activate", lambda *args: self.panel_editing_switch.set_active(not self.panel_editing_switch.get_active()))
+        self.next_panel_action = Gio.SimpleAction(name="next-panel")
+        action_group.add_action(self.next_panel_action)
+        self.next_panel_action.connect("activate", lambda *args: self.panel_stack.set_visible_child(self.panel_stack.get_visible_child().get_next_sibling()))
+
+        self.previous_panel_action = Gio.SimpleAction(name="previous-panel")
+        action_group.add_action(self.previous_panel_action)
+        self.previous_panel_action.connect("activate", lambda *args: self.panel_stack.set_visible_child(self.panel_stack.get_visible_child().get_prev_sibling()))
 
         self.insert_action_group("win", action_group)
         if isinstance(self.get_application(), PanoramaPanel):
@@ -136,6 +140,9 @@ class PanelManager(Gtk.Window):
 
     def set_visible_panel(self, stack: Gtk.Stack, pspec: GObject.ParamSpec):
         panel: Panel = stack.get_visible_child().panel
+
+        self.next_panel_action.set_enabled(stack.get_visible_child().get_next_sibling() is not None)
+        self.previous_panel_action.set_enabled(stack.get_visible_child().get_prev_sibling() is not None)
 
     def set_edit_mode(self, switch, value):
         if isinstance(self.get_application(), PanoramaPanel):

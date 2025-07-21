@@ -10,3 +10,12 @@ panels:
     right:
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
+- position: bottom
+  monitor: 0
+  size: 40
+  applets:
+    left: []
+    centre:
+    - LabelApplet:
+        text: Multi-panel support
+    right: []
