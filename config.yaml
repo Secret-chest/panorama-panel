@@ -6,6 +6,8 @@ panels:
     left:
     - LabelApplet:
         text: Hello, world
+    - LabelApplet:
+        text: Multi-panel support
     centre: []
     right:
     - ClockApplet:
@@ -15,7 +17,5 @@ panels:
   size: 40
   applets:
     left: []
-    centre:
-    - LabelApplet:
-        text: Multi-panel support
+    centre: []
     right: []

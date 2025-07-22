@@ -1,7 +1,7 @@
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk
+from gi.repository import Gtk, Gdk, GObject
 
 
 class Applet(Gtk.Box):
@@ -17,11 +17,29 @@ class Applet(Gtk.Box):
             self.set_vexpand(True)
             self.set_hexpand(False)
 
+        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+        self.drag_source.connect("prepare", self.provide_drag_data)
+
+    def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
+        app = self.get_root().get_application()
+        app.drags[id(self)] = self
+        value = GObject.Value()
+        value.init(GObject.TYPE_UINT64)
+        value.set_uint64(id(self))
+        print(value)
+        return Gdk.ContentProvider.new_for_value(value)
+
     def get_config(self):
         return {}
 
     def set_panel_position(self, position: Gtk.PositionType):
         return
+
+    def make_draggable(self):
+        self.add_controller(self.drag_source)
+
+    def restore_drag(self):
+        self.remove_controller(self.drag_source)
 
 
 def get_panel_position(applet: Applet) -> Gtk.PositionType:

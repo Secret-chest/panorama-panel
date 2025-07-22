@@ -173,12 +173,33 @@ class AppletArea(Gtk.Box):
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL):
         super().__init__()
 
+        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
+        self.drop_target.set_gtypes([GObject.TYPE_UINT64])
+        self.drop_target.connect("drop", self.drop_applet)
+
+    def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
+        print(f"Dropping applet: {value}")
+        applet: panorama_panel.Applet = self.get_root().get_application().drags.pop(value)
+        print(f"Type: {applet.__class__.__name__}")
+        old_area: AppletArea = applet.get_parent()
+        old_area.remove(applet)
+        self.append(applet)
+        return True
+
     def set_edit_mode(self, value):
         child = self.get_first_child()
         while child is not None:
-            child.set_sensitive(not value)
+            if value:
+                child.make_draggable()
+            else:
+                child.restore_drag()
             child.set_opacity(0.75 if value else 1)
             child = child.get_next_sibling()
+
+        if value:
+            self.add_controller(self.drop_target)
+        else:
+            self.remove_controller(self.drop_target)
 
 
 class Panel(Gtk.Window):
@@ -349,6 +370,7 @@ class PanoramaPanel(Gtk.Application):
         self.panels: list[Panel] = []
         self.manager_window = None
         self.edit_mode = False
+        self.drags = {}
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
