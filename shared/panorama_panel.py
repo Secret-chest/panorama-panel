@@ -19,6 +19,8 @@ class Applet(Gtk.Box):
 
         self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         self.drag_source.connect("prepare", self.provide_drag_data)
+        self.drag_source.connect("drag-begin", self.drag_begin)
+        self.drag_source.connect("drag-cancel", self.drag_cancel)
 
     def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
         app = self.get_root().get_application()
@@ -28,6 +30,13 @@ class Applet(Gtk.Box):
         value.set_uint64(id(self))
         print(value)
         return Gdk.ContentProvider.new_for_value(value)
+
+    def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
+        self.hide()
+
+    def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):
+        self.show()
+        return False
 
     def get_config(self):
         return {}

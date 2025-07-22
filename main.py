@@ -26,7 +26,7 @@ import panorama_panel
 
 custom_css = """
 .panel-flash {
-    animation: flash 1000ms ease-in-out 0s 2;
+    animation: flash 333ms ease-in-out 0s 2;
 }
 
 @keyframes flash {
@@ -225,7 +225,25 @@ class AppletArea(Gtk.Box):
         print(f"Type: {applet.__class__.__name__}")
         old_area: AppletArea = applet.get_parent()
         old_area.remove(applet)
-        self.append(applet)
+        # Find the position where to insert the applet
+        child = self.get_first_child()
+        while child:
+            allocation = child.get_allocation()
+            child_x, child_y = self.translate_coordinates(self, 0, 0)
+            if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
+                midpoint = child_x + allocation.width / 2
+                if x < midpoint:
+                    applet.insert_before(self, child)
+                    break
+            elif self.get_orientation() == Gtk.Orientation.VERTICAL:
+                midpoint = child_y + allocation.height / 2
+                if y < midpoint:
+                    applet.insert_before(self, child)
+                    break
+            child = child.get_next_sibling()
+        else:
+            self.append(applet)
+        applet.show()
         return True
 
     def set_edit_mode(self, value):
