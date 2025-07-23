@@ -32,6 +32,8 @@ class Applet(Gtk.Box):
         return Gdk.ContentProvider.new_for_value(value)
 
     def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
+        paintable = Gtk.WidgetPaintable.new(self).get_current_image()
+        source.set_icon(paintable, 0, 0)
         self.hide()
 
     def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):

@@ -3,14 +3,14 @@ panels:
   monitor: 0
   size: 40
   applets:
-    left: []
-    centre:
+    left:
     - LabelApplet:
         text: ' One '
     - LabelApplet:
-        text: ' Three '
-    - LabelApplet:
         text: ' Two '
+    - LabelApplet:
+        text: ' Three '
+    centre:
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
     right: []
