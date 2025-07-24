@@ -52,23 +52,20 @@ class Applet(Gtk.Box):
     def restore_drag(self):
         self.remove_controller(self.drag_source)
 
-    def track_popover(self, popover: Gtk.Popover):
-        popover.connect("show", lambda *args: _popover_shown(self, popover))
-        popover.connect("closed", lambda *args: _popover_hidden(self, popover))
 
 def track_popover(popover: Gtk.Popover):
-    popover.connect("show", lambda *args: _popover_shown(None, popover))
-    popover.connect("closed", lambda *args: _popover_hidden(None, popover))
+    popover.connect("show", lambda *args: _popover_shown(popover))
+    popover.connect("closed", lambda *args: _popover_hidden(popover))
 
 
-def _popover_shown(applet, popover: Gtk.Popover):
+def _popover_shown(popover: Gtk.Popover):
     popover.get_root().open_popovers.add(id(popover))
     if popover.get_root().autohide:
         GLib.timeout_add(popover.get_root().hide_time // (popover.get_root().size - 1),
                          popover.get_root().slide_in)
 
 
-def _popover_hidden(applet, popover: Gtk.Popover):
+def _popover_hidden(popover: Gtk.Popover):
     popover.get_root().open_popovers.remove(id(popover))
     if popover.get_root().autohide and not popover.get_root().open_popovers:
         GLib.timeout_add(popover.get_root().hide_time // (popover.get_root().size - 1),
