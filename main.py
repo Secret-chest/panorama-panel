@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import sys
 import importlib
+import time
+import traceback
 import typing
 from itertools import accumulate, chain
 from pathlib import Path
@@ -61,6 +63,7 @@ class PanelConfigurator(Gtk.Frame):
     bottom_position_radio: Gtk.CheckButton = Gtk.Template.Child()
     left_position_radio: Gtk.CheckButton = Gtk.Template.Child()
     right_position_radio: Gtk.CheckButton = Gtk.Template.Child()
+    autohide_switch: Gtk.Switch = Gtk.Template.Child()
 
     def __init__(self, panel: Panel, **kwargs):
         super().__init__(**kwargs)
@@ -81,12 +84,19 @@ class PanelConfigurator(Gtk.Frame):
         self.bottom_position_radio.panel_position_target = Gtk.PositionType.BOTTOM
         self.left_position_radio.panel_position_target = Gtk.PositionType.LEFT
         self.right_position_radio.panel_position_target = Gtk.PositionType.RIGHT
+        self.autohide_switch.set_active(self.panel.autohide)
 
     @Gtk.Template.Callback()
     def update_panel_size(self, adjustment: Gtk.Adjustment):
         if not self.get_root():
             return
         self.panel.set_size(int(adjustment.get_value()))
+
+    @Gtk.Template.Callback()
+    def toggle_autohide(self, switch: Gtk.Switch, value: bool):
+        if not self.get_root():
+            return
+        self.panel.set_autohide(value, self.panel.hide_time)
 
     @Gtk.Template.Callback()
     def move_panel(self, button: Gtk.CheckButton):
@@ -274,25 +284,37 @@ class AppletArea(Gtk.Box):
         self.remove_css_class("panel-flash")
 
 
+POSITION_TO_LAYER_SHELL_EDGE = {
+    Gtk.PositionType.TOP: Gtk4LayerShell.Edge.TOP,
+    Gtk.PositionType.BOTTOM: Gtk4LayerShell.Edge.BOTTOM,
+    Gtk.PositionType.LEFT: Gtk4LayerShell.Edge.LEFT,
+    Gtk.PositionType.RIGHT: Gtk4LayerShell.Edge.RIGHT,
+}
+
+
 class Panel(Gtk.Window):
-    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, monitor_index: int = 0):
+    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, monitor_index: int = 0, autohide: bool = False, hide_time: int = 0):
         super().__init__(application=application)
+        self.drop_motion_controller = None
+        self.motion_controller = None
         self.set_decorated(False)
         self.position = None
+        self.autohide = None
         self.monitor_index = monitor_index
+        self.hide_time = None
+        self.open_popovers: set[int] = set()
 
         Gtk4LayerShell.init_for_window(self)
         Gtk4LayerShell.set_monitor(self, monitor)
 
         Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
 
-        Gtk4LayerShell.auto_exclusive_zone_enable(self)
-
         box = Gtk.CenterBox()
 
         self.set_child(box)
         self.set_position(position)
         self.set_size(size)
+        self.set_autohide(autohide, hide_time)
 
         self.left_area = AppletArea(orientation=box.get_orientation())
         self.centre_area = AppletArea(orientation=box.get_orientation())
@@ -312,6 +334,7 @@ class Panel(Gtk.Window):
         self.context_menu.set_parent(self)
         self.context_menu.set_halign(Gtk.Align.START)
         self.context_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
+        panorama_panel.track_popover(self.context_menu)
 
         right_click_controller = Gtk.GestureClick()
         right_click_controller.set_button(3)
@@ -324,6 +347,10 @@ class Panel(Gtk.Window):
         manager_action.connect("activate", self.show_manager)
         action_group.add_action(manager_action)
         self.insert_action_group("panel", action_group)
+
+    def reset_margins(self):
+        for edge in POSITION_TO_LAYER_SHELL_EDGE.values():
+            Gtk4LayerShell.set_margin(self, edge, 0)
 
     def set_edit_mode(self, value):
         for area in (self.left_area, self.centre_area, self.right_area):
@@ -338,6 +365,28 @@ class Panel(Gtk.Window):
 
         self.context_menu.set_pointing_to(rect)
         self.context_menu.popup()
+
+    def slide_in(self):
+        if not self.autohide:
+            Gtk4LayerShell.set_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position], 0)
+            return False
+
+        if Gtk4LayerShell.get_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position]) >= 0:
+            return False
+
+        Gtk4LayerShell.set_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position], Gtk4LayerShell.get_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position]) + 1)
+        return True
+
+    def slide_out(self):
+        if not self.autohide:
+            Gtk4LayerShell.set_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position], 0)
+            return False
+
+        if Gtk4LayerShell.get_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position]) <= 1 - self.size:
+            return False
+
+        Gtk4LayerShell.set_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position], Gtk4LayerShell.get_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position]) - 1)
+        return True
 
     def show_manager(self, _0=None, _1=None):
         print("Showing manager")
@@ -362,6 +411,7 @@ class Panel(Gtk.Window):
 
     def set_position(self, position: Gtk.PositionType):
         self.position = position
+        self.reset_margins()
         match self.position:
             case Gtk.PositionType.TOP:
                 Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.BOTTOM, False)
@@ -389,6 +439,37 @@ class Panel(Gtk.Window):
                 box.set_orientation(Gtk.Orientation.HORIZONTAL)
             case Gtk.PositionType.LEFT | Gtk.PositionType.RIGHT:
                 box.set_orientation(Gtk.Orientation.VERTICAL)
+
+        if self.autohide:
+            if not self.open_popovers:
+                GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_out)
+
+    def set_autohide(self, autohide: bool, hide_time: int):
+        self.autohide = autohide
+        self.hide_time = hide_time
+        if not self.autohide:
+            self.reset_margins()
+            Gtk4LayerShell.auto_exclusive_zone_enable(self)
+            if self.motion_controller is not None:
+                self.remove_controller(self.motion_controller)
+            if self.drop_motion_controller is not None:
+                self.remove_controller(self.drop_motion_controller)
+            self.motion_controller = None
+            self.drop_motion_controller = None
+            self.reset_margins()
+        else:
+            Gtk4LayerShell.set_exclusive_zone(self, 0)
+            # Only leave 1px of the window as a "mouse sensor"
+            Gtk4LayerShell.set_margin(self, POSITION_TO_LAYER_SHELL_EDGE[self.position], 1 - self.size)
+            self.motion_controller = Gtk.EventControllerMotion()
+            self.add_controller(self.motion_controller)
+            self.drop_motion_controller = Gtk.DropControllerMotion()
+            self.add_controller(self.drop_motion_controller)
+
+            self.motion_controller.connect("enter", lambda *args: GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_in))
+            self.drop_motion_controller.connect("enter", lambda *args: GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_in))
+            self.motion_controller.connect("leave", lambda *args: not self.open_popovers and GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_out))
+            self.drop_motion_controller.connect("leave", lambda *args: not self.open_popovers and GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_out))
 
 def get_all_subclasses(klass: type) -> list[type]:
     subclasses = []
@@ -468,12 +549,14 @@ class PanoramaPanel(Gtk.Application):
                     continue
                 monitor = self.monitors[monitor_index]
                 size = panel_data["size"]
+                autohide = panel_data["autohide"]
+                hide_time = panel_data["hide_time"]
 
-                panel = Panel(self, monitor, position, size, monitor_index)
+                panel = Panel(self, monitor, position, size, monitor_index, autohide, hide_time)
                 self.panels.append(panel)
                 panel.show()
 
-                print(f"{size}px panel on {position} edge of monitor {monitor_index}")
+                print(f"{size}px panel on {position} edge of monitor {monitor_index}, autohide is {autohide} ({hide_time}ms)")
 
                 for area_name, area in (("left", panel.left_area), ("centre", panel.centre_area), ("right", panel.right_area)):
                     applet_list = panel_data["applets"].get(area_name)
@@ -501,6 +584,8 @@ class PanoramaPanel(Gtk.Application):
                     "position": PANEL_POSITIONS_REVERSE[panel.position],
                     "monitor": panel.monitor_index,
                     "size": panel.size,
+                    "autohide": panel.autohide,
+                    "hide_time": panel.hide_time,
                     "applets": {}
                 }
 

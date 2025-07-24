@@ -3,5 +3,5 @@
 <!-- Created with Cambalache 0.96.1 -->
 <cambalache-project version="0.96.0" target_tk="gtk-4.0">
   <ui template-class="PanelManager" filename="panel-manager.ui" sha256="c16939e25edf779ee964dba64b4fc411ec8e7b45cb4c5707e403fca4c4be07e4"/>
-  <ui template-class="PanelConfigurator" filename="panel-configurator.ui" sha256="3b362de1d7ee0e20a58d8412b6bea07af8f7199095aa47ef1d462ba808ae391b"/>
+  <ui template-class="PanelConfigurator" filename="panel-configurator.ui" sha256="fb3cd5709bd849ea837ee74978a7d74b6b0cbd6dbc46e4237cb8bd5173bcc295"/>
 </cambalache-project>

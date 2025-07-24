@@ -2,6 +2,8 @@ panels:
 - position: top
   monitor: 0
   size: 40
+  autohide: false
+  hide_time: 300
   applets:
     left:
     - LabelApplet:

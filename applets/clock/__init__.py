@@ -40,6 +40,7 @@ class ClockApplet(panorama_panel.Applet):
 
         # Create the monthly calendar
         self.popover = Gtk.Popover()
+        self.track_popover(self.popover)
         self.calendar = Gtk.Calendar()
         self.calendar.set_show_week_numbers(True)
         self.popover.set_child(self.calendar)
@@ -55,6 +56,7 @@ class ClockApplet(panorama_panel.Applet):
         self.set_time()
 
         self.context_menu = self.make_context_menu()
+        self.track_popover(self.context_menu)
 
         right_click_controller = Gtk.GestureClick()
         right_click_controller.set_button(3)
