@@ -6,13 +6,8 @@ panels:
   hide_time: 300
   applets:
     left:
-    - LabelApplet:
-        text: ' One '
-    - LabelApplet:
-        text: ' Two '
-    - LabelApplet:
-        text: ' Three '
-    centre:
+    - WFWindowList: {}
+    centre: []
+    right:
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
-    right: []
