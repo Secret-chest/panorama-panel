@@ -91,7 +91,7 @@ class WFWindowList(panorama_panel.Applet):
         handle.dispatcher["title"] = lambda h, title: self.on_title_changed(h, title)
         #handle.dispatcher["app_id"] = lambda h, app_id: self.on_app_id_changed(h, app_id)
         #handle.dispatcher["state"] = lambda h, states: self.on_state_changed(h, states)
-        #handle.dispatcher["closed"] = lambda h: self.on_closed(h)
+        handle.dispatcher["closed"] = lambda h: self.on_closed(h)
 
     def on_title_changed(self, handle, title):
         print(f"Window title: {title}")
@@ -101,6 +101,11 @@ class WFWindowList(panorama_panel.Applet):
             button.connect("clicked", lambda *a: self.on_button_click(handle))
             self.toplevel_buttons[handle] = button
             self.append(button)
+
+    def on_closed(self, handle):
+        if handle in self.toplevel_buttons:
+            self.remove(self.toplevel_buttons[handle])
+            self.toplevel_buttons.pop(handle)
 
     def make_context_menu(self):
         menu = Gio.Menu()
