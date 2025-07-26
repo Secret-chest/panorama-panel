@@ -1,10 +1,14 @@
 import os
 from pathlib import Path
-import wayfire
+from pywayland.client import Display
+from pywayland.protocol.wayland import WlRegistry
+from pywayland.protocol.wlr_foreign_toplevel_management_unstable_v1 import (
+    ZwlrForeignToplevelManagerV1,
+    ZwlrForeignToplevelHandleV1
+)
 import panorama_panel
 
 import gi
-from wayfire import WayfireSocket
 
 gi.require_version("Gtk", "4.0")
 
@@ -12,19 +16,6 @@ from gi.repository import Gtk, GLib, Gio, Gdk
 
 
 module_directory = Path(__file__).resolve().parent
-
-
-"""
-@Gtk.Template(filename=str(module_directory / "panorama-clock-options.ui"))
-class ClockOptions(Gtk.Window):
-    __gtype_name__ = "ClockOptions"
-    format_entry: Gtk.Entry = Gtk.Template.Child()
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self.connect("close-request", lambda *args: self.destroy())
-"""
 
 
 class WindowButton(Gtk.ToggleButton):
@@ -37,6 +28,8 @@ class WindowButton(Gtk.ToggleButton):
 
         self.set_label(self.window_title)
 
+        self.last_state = False
+
 
 class WFWindowList(panorama_panel.Applet):
     name = "Wayfire window list"
@@ -47,17 +40,17 @@ class WFWindowList(panorama_panel.Applet):
         if config is None:
             config = {}
 
-        self.socket = WayfireSocket()
-        self.socket.watch()
-        fd = self.socket.client.fileno()
-        GLib.io_add_watch(fd, GLib.IO_IN, self.on_wf_event)
+        self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
+
+        self.display = Display()
+        self.display.connect()
+        self.registry = self.display.get_registry()
+        self.registry.dispatcher["global"] = self.on_global
+        self.display.roundtrip()
+        fd = self.display.get_fd()
+        GLib.io_add_watch(fd, GLib.IO_IN, self.on_display_event)
 
         self.initial_button = Gtk.ToggleButton()
-
-        self.window_buttons: dict[int, WindowButton] = {}
-
-        for view in self.socket.list_views():
-            self.create_window_button(view)
 
         self.context_menu = self.make_context_menu()
         panorama_panel.track_popover(self.context_menu)
@@ -76,37 +69,36 @@ class WFWindowList(panorama_panel.Applet):
 
         self.options_window = None
 
-    def create_window_button(self, view):
-        button = WindowButton(view["id"], view["title"])
-        button.set_group(self.initial_button)
-
-        self.window_buttons[view["id"]] = button
-        self.append(button)
-
-    def remove_window_button(self, view):
-        self.remove(self.window_buttons[view["id"]])
-        self.window_buttons[view["id"]] = None
-
-    def focus_window_button(self, view):
-        self.window_buttons[view["id"]].set_active(True)
-
-    def on_wf_event(self, source, condition):
+    def on_display_event(self, source, condition):
         if condition == GLib.IO_IN:
-            try:
-                message = self.socket.read_next_event()
-                event = message.get("event")
-                view = message.get("view", {})
-                print(f"[{event}] {view.get('app-id')} - {view.get('title')}")
-                match event:
-                    case "view-mapped":
-                        self.create_window_button(message["view"])
-                    case "view-unmapped":
-                        self.remove_window_button(message["view"])
-                    case "view-focused":
-                        self.focus_window_button(message["view"])
-            except Exception as e:
-                print("Error reading Wayfire event:", e)
+            self.display.dispatch()
         return True
+
+    def on_global(self, registry, name, interface, version):
+        print(f"Global: {interface} (v{version})")
+        if interface == "zwlr_foreign_toplevel_manager_v1":
+            print("Interface registered")
+            self.manager = registry.bind(name, ZwlrForeignToplevelManagerV1, version)
+            self.manager.dispatcher["toplevel"] = self.on_new_toplevel
+            self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
+            self.display.roundtrip()
+            self.display.flush()
+
+    def on_new_toplevel(self, manager: ZwlrForeignToplevelManagerV1,
+                         handle: ZwlrForeignToplevelHandleV1):
+        print("Toplevel received")
+        handle.dispatcher["title"] = lambda h, title: self.on_title_changed(h, title)
+        #handle.dispatcher["app_id"] = lambda h, app_id: self.on_app_id_changed(h, app_id)
+        #handle.dispatcher["state"] = lambda h, states: self.on_state_changed(h, states)
+        handle.dispatcher["closed"] = lambda h: self.on_closed(h)
+
+    def on_title_changed(self, handle, title):
+        print(f"Window title: {title}")
+        if handle not in self.toplevel_buttons:
+            button = WindowButton(id(handle), title)
+            button.connect("clicked", lambda *a: self.on_button_click(handle))
+            self.toplevel_buttons[handle] = button
+            self.append(button)
 
     def make_context_menu(self):
         menu = Gio.Menu()
@@ -129,18 +121,7 @@ class WFWindowList(panorama_panel.Applet):
         self.context_menu.popup()
 
     def show_options(self, _0=None, _1=None):
-        """
-        if self.options_window is None:
-            self.options_window = ClockOptions()
-            self.options_window.format_entry.set_text(self.formatting)
-            self.options_window.format_entry.connect("changed", self.update_formatting)
-
-            def reset_window(*args):
-                self.options_window = None
-
-            self.options_window.connect("close-request", reset_window)
-        self.options_window.present()
-        """
+        pass
 
     def get_config(self):
         return {}
