@@ -52,6 +52,10 @@ class Applet(Gtk.Box):
     def restore_drag(self):
         self.remove_controller(self.drag_source)
 
+    @classmethod
+    def print_log(cls, *args, **kwargs):
+        print(f"{cls.__name__}:", *args, **kwargs)
+
 
 def track_popover(popover: Gtk.Popover):
     popover.connect("show", lambda *args: _popover_shown(popover))
