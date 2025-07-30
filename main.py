@@ -9,6 +9,8 @@ import typing
 from itertools import accumulate, chain
 from pathlib import Path
 import ruamel.yaml as yaml
+from pywayland.client import Display
+from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor
 
 os.environ["GI_TYPELIB_PATH"] = "/usr/local/lib/x86_64-linux-gnu/girepository-1.0"
 
@@ -554,7 +556,6 @@ class PanoramaPanel(Gtk.Application):
 
                 panel = Panel(self, monitor, position, size, monitor_index, autohide, hide_time)
                 self.panels.append(panel)
-                panel.show()
 
                 print(f"{size}px panel on {position} edge of monitor {monitor_index}, autohide is {autohide} ({hide_time}ms)")
 
@@ -571,6 +572,9 @@ class PanoramaPanel(Gtk.Application):
                         applet_widget.set_panel_position(panel.position)
 
                         area.append(applet_widget)
+
+                panel.present()
+                panel.realize()
 
     def do_activate(self):
         Gio.Application.do_activate(self)
