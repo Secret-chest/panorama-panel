@@ -223,13 +223,21 @@ class WFWindowList(panorama_panel.Applet):
             button = self.toplevel_buttons[handle]
             button.window_title = title
 
-    def on_button_click(self, button: WindowButton):
-        if button.window_state.focused:
-            # Already pressed in, so minimise the focused window
-            # Set a rectangle for animation
+        self.set_all_rectangles()
+
+    def set_all_rectangles(self):
+        for button in self.toplevel_buttons.values():
             surface = WlSurface()
             surface._ptr = self.wl_surface_ptr
             button.window_id.set_rectangle(surface, *get_widget_rect(button))
+
+    def on_button_click(self, button: WindowButton):
+        # Set a rectangle for animation
+        surface = WlSurface()
+        surface._ptr = self.wl_surface_ptr
+        button.window_id.set_rectangle(surface, *get_widget_rect(button))
+        if button.window_state.focused:
+            # Already pressed in, so minimise the focused window
             button.window_id.set_minimized()
         else:
             button.window_id.unset_minimized()
@@ -247,6 +255,8 @@ class WFWindowList(panorama_panel.Applet):
             else:
                 self.initial_button.set_active(True)
 
+        self.set_all_rectangles()
+
     def on_app_id_changed(self, handle, app_id):
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
@@ -256,6 +266,8 @@ class WFWindowList(panorama_panel.Applet):
         if handle in self.toplevel_buttons:
             self.remove(self.toplevel_buttons[handle])
             self.toplevel_buttons.pop(handle)
+
+        self.set_all_rectangles()
 
     def make_context_menu(self):
         menu = Gio.Menu()
