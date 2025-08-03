@@ -28,7 +28,6 @@ class Applet(Gtk.Box):
         value = GObject.Value()
         value.init(GObject.TYPE_UINT64)
         value.set_uint64(id(self))
-        print(value)
         return Gdk.ContentProvider.new_for_value(value)
 
     def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
