@@ -1,3 +1,22 @@
+"""
+Traditional window list applet for the Panorama panel, compatible
+with wlroots-based compositors.
+Copyright 2025, roundabout-host.com <vlad@roundabout-host.com>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public Licence as published by
+the Free Software Foundation, either version 3 of the Licence, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public Licence for more details.
+
+You should have received a copy of the GNU General Public Licence
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+"""
+
 import dataclasses
 import os
 import sys
@@ -99,15 +118,11 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
             return 0, 0, 0, 0
 
         if orientation == Gtk.Orientation.HORIZONTAL:
-            # Measure child's preferred width, clamp to MAX_WIDTH
             min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
             width = min(nat_width, self.options.max_width)
-            # Height is unrestricted, so measure height for given width
             return min_width, width, min_height, nat_height
         else:
-            # Vertical measurement
             min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.VERTICAL, for_size)
-            # Width is clamped during horizontal measure
             return min_height, nat_height, 0, 0
 
     def do_allocate(self, widget, width, height, baseline):

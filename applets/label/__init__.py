@@ -1,3 +1,18 @@
+"""
+Label applet for the Panorama panel.
+Copyright 2025, roundabout-host.com <vlad@roundabout-host.com>
+
+The main purpose of this file is a demo, as such, this file,
+and no other files unless otherwise stated, is subject to the
+following licence notice:
+
+Usage of the works is permitted provided that this instrument is
+retained with the works, so that any entity that uses the works is
+notified of this instrument.
+
+DISCLAIMER: THE WORKS ARE WITHOUT WARRANTY.
+"""
+
 import panorama_panel
 
 import gi
