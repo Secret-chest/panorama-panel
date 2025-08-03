@@ -50,6 +50,17 @@ gtk = ffi.dlopen("libgtk-4.so.1")
 module_directory = Path(__file__).resolve().parent
 
 
+@Gtk.Template(filename=str(module_directory / "panorama-window-list-options.ui"))
+class WindowListOptions(Gtk.Window):
+    __gtype_name__ = "WindowListOptions"
+    button_width_adjustment: Gtk.Adjustment = Gtk.Template.Child()
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.connect("close-request", lambda *args: self.destroy())
+
+
 def split_bytes_into_ints(array: bytes, size: int = 4) -> list[int]:
     if len(array) % size:
         raise ValueError(f"The byte string's length must be a multiple of {size}")
@@ -356,7 +367,25 @@ class WFWindowList(panorama_panel.Applet):
         self.context_menu.popup()
 
     def show_options(self, _0=None, _1=None):
-        pass
+        if self.options_window is None:
+            self.options_window = WindowListOptions()
+            self.options_window.button_width_adjustment.set_value(self.window_button_options.max_width)
+            self.options_window.button_width_adjustment.connect("value-changed", self.update_button_options)
+
+            def reset_window(*args):
+                self.options_window = None
+
+            self.options_window.connect("close-request", reset_window)
+        self.options_window.present()
+
+    def update_button_options(self, adjustment):
+        self.window_button_options.max_width = adjustment.get_value()
+        child: Gtk.Widget = self.get_first_child()
+        while child:
+            child.queue_allocate()
+            child.queue_resize()
+            child.queue_draw()
+            child = child.get_next_sibling()
 
     def get_config(self):
         return {}
