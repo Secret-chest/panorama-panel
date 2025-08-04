@@ -1,0 +1,84 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-08-04 11:13+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: main.py:352
+msgid "Open _manager"
+msgstr ""
+
+#: panel-configurator.ui:40
+msgid "Thic_kness"
+msgstr ""
+
+#: panel-configurator.ui:76
+msgid ""
+"Depending on your theme and your applets, the panel may be larger than the "
+"set size."
+msgstr ""
+
+#: panel-configurator.ui:98
+msgid "Automatically _hide"
+msgstr ""
+
+#: panel-configurator.ui:117
+msgid "Only show the panel while the cursor is over it or a menu is being used"
+msgstr ""
+
+#: panel-configurator.ui:139
+msgid "_Top"
+msgstr ""
+
+#: panel-configurator.ui:153
+msgid "_Left"
+msgstr ""
+
+#: panel-configurator.ui:167
+msgid "_Bottom"
+msgstr ""
+
+#: panel-configurator.ui:181
+msgid "_Right"
+msgstr ""
+
+#: panel-configurator.ui:194
+msgid "_Monitor number: "
+msgstr ""
+
+#: panel-manager.ui:25
+msgid "Panel management"
+msgstr ""
+
+#: panel-manager.ui:39
+msgid "Next panel"
+msgstr ""
+
+#: panel-manager.ui:47
+msgid "Previous panel"
+msgstr ""
+
+#: panel-manager.ui:78
+msgid "_Save settings now"
+msgstr ""
+
+#: panel-manager.ui:79
+msgid "The configuration is also saved when exiting the app."
+msgstr ""
+
+#: panel-manager.ui:93
+msgid "Panel _editing mode"
+msgstr ""

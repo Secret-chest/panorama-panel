@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Created with Cambalache 0.96.1 -->
-<interface>
+<interface domain="panorama-panel">
   <!-- interface-name panel-manager.ui -->
   <!-- interface-description Provides a window that allows the user to edit settings for various panels. -->
   <!-- interface-copyright Copyright 2025, roundabout-host.com <vlad@roundabout-host.com>
@@ -16,8 +16,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 GNU General Public Licence for more details.
 
 You should have received a copy of the GNU General Public Licence
-along with this program. If not, see <https://www.gnu.org/licenses/>.
- -->
+along with this program. If not, see <https://www.gnu.org/licenses/>. -->
   <requires lib="gtk" version="4.6"/>
   <template class="PanelManager" parent="GtkWindow">
     <property name="default-height">320</property>

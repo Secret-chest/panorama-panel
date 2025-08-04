@@ -2,6 +2,6 @@
 <!DOCTYPE cambalache-project SYSTEM "cambalache-project.dtd">
 <!-- Created with Cambalache 0.96.1 -->
 <cambalache-project version="0.96.0" target_tk="gtk-4.0">
-  <ui template-class="PanelManager" filename="panel-manager.ui" sha256="d53c6928821e2d01080d23d20c52d1f3ef888eb1b8a03557c7fada2e858bc2e4"/>
-  <ui template-class="PanelConfigurator" filename="panel-configurator.ui" sha256="148550dc265bb666035d5dd8b8fa90b5a67eae11a6f725bbcfc3d88115942b29"/>
+  <ui template-class="PanelManager" filename="panel-manager.ui" sha256="df92559d8accc37e028b8179a4148ed28d5d3c9cf508c65a97d130668b3fc968"/>
+  <ui template-class="PanelConfigurator" filename="panel-configurator.ui" sha256="06dd4c9b4de9a20683b991a44b38f97b6668401e84466a2ebe057ddfbc31d924"/>
 </cambalache-project>

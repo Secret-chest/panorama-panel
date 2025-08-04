@@ -25,6 +25,7 @@ import importlib
 import time
 import traceback
 import typing
+import locale
 from itertools import accumulate, chain
 from pathlib import Path
 import ruamel.yaml as yaml
@@ -45,6 +46,11 @@ from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio, GObject
 sys.path.insert(0, str((Path(__file__).parent / "shared").resolve()))
 
 import panorama_panel
+
+locale.bindtextdomain("panorama-panel", "locale")
+locale.textdomain("panorama-panel")
+locale.setlocale(locale.LC_ALL)
+_ = locale.gettext
 
 
 custom_css = """
@@ -125,7 +131,7 @@ class PanelConfigurator(Gtk.Frame):
             return
         if not button.get_active():
             return
-        print("Moving panel")
+
         self.panel.set_position(button.panel_position_target)
         self.update_panel_size(self.panel_size_adjustment)
 
@@ -224,7 +230,6 @@ class PanelManager(Gtk.Window):
     @Gtk.Template.Callback()
     def save_settings(self, *args):
         if isinstance(self.get_application(), PanoramaPanel):
-            print("Saving settings as user requested")
             self.get_application().save_config()
 
 
@@ -251,9 +256,6 @@ class AppletArea(Gtk.Box):
         self.drop_target.connect("drop", self.drop_applet)
 
     def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        print(f"Dropping applet: {value}")
-        applet: panorama_panel.Applet = self.get_root().get_application().drags.pop(value)
-        print(f"Type: {applet.__class__.__name__}")
         old_area: AppletArea = applet.get_parent()
         old_area.remove(applet)
         # Find the position where to insert the applet
@@ -348,7 +350,7 @@ class Panel(Gtk.Window):
         # Add a context menu
         menu = Gio.Menu()
 
-        menu.append("Open _manager", "panel.manager")
+        menu.append(_("Open _manager"), "panel.manager")
 
         self.context_menu = Gtk.PopoverMenu.new_from_model(menu)
         self.context_menu.set_has_arrow(False)
@@ -410,7 +412,6 @@ class Panel(Gtk.Window):
         return True
 
     def show_manager(self, _0=None, _1=None):
-        print("Showing manager")
         if self.get_application():
             if not self.get_application().manager_window:
                 self.get_application().manager_window = PanelManager(self.get_application())
