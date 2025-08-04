@@ -20,6 +20,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 import dataclasses
 import os
 import sys
+import locale
 from pathlib import Path
 from pywayland.client import Display
 from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor
@@ -37,6 +38,12 @@ gi.require_version("GdkWayland", "4.0")
 from gi.repository import Gtk, GLib, Gtk4LayerShell, Gio, Gdk, Pango, GObject
 
 
+module_directory = Path(__file__).resolve().parent
+
+locale.bindtextdomain("panorama-window-list", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-window-list", x)
+
+
 import ctypes
 from cffi import FFI
 ffi = FFI()
@@ -45,9 +52,6 @@ void * gdk_wayland_display_get_wl_display (void * display);
 void * gdk_wayland_surface_get_wl_surface (void * surface);
 """)
 gtk = ffi.dlopen("libgtk-4.so.1")
-
-
-module_directory = Path(__file__).resolve().parent
 
 
 @Gtk.Template(filename=str(module_directory / "panorama-window-list-options.ui"))
@@ -224,8 +228,8 @@ class WindowButton(Gtk.ToggleButton):
 
 
 class WFWindowList(panorama_panel.Applet):
-    name = "Wayfire window list"
-    description = "Traditional window list (for Wayfire)"
+    name = _("Wayfire window list")
+    description = _("Traditional window list (for Wayfire and other wlroots compositors)")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)
@@ -410,7 +414,7 @@ class WFWindowList(panorama_panel.Applet):
 
     def make_context_menu(self):
         menu = Gio.Menu()
-        menu.append("Window list _options", "applet.options")
+        menu.append(_("Window list _options"), "applet.options")
         context_menu = Gtk.PopoverMenu.new_from_model(menu)
         context_menu.set_has_arrow(False)
         context_menu.set_parent(self)

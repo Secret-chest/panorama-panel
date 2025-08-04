@@ -1,0 +1,42 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-08-04 14:19+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: __init__.py:231
+msgid "Wayfire window list"
+msgstr ""
+
+#: __init__.py:232
+msgid "Traditional window list (for Wayfire and other wlroots compositors)"
+msgstr ""
+
+#: __init__.py:417
+msgid "Window list _options"
+msgstr ""
+
+#: panorama-window-list-options.ui:24
+msgid "Window list options"
+msgstr ""
+
+#: panorama-window-list-options.ui:41
+msgid "Layout"
+msgstr ""
+
+#: panorama-window-list-options.ui:59
+msgid "Maximum width of window buttons"
+msgstr ""

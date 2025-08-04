@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Created with Cambalache 0.96.1 -->
-<interface>
+<interface domain="panorama-window-list">
   <!-- interface-name panorama-clock-options.ui -->
   <!-- interface-description Provides a window with configuration options for the clock. -->
   <!-- interface-copyright Copyright 2025, roundabout-host.com <vlad@roundabout-host.com>
