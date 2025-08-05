@@ -51,6 +51,9 @@ class Applet(Gtk.Box):
     def restore_drag(self):
         self.remove_controller(self.drag_source)
 
+    def output_changed(self):
+        return
+
     @classmethod
     def print_log(cls, *args, **kwargs):
         print(f"{cls.__name__}:", *args, **kwargs)

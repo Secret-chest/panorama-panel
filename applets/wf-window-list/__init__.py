@@ -239,7 +239,7 @@ class WFWindowList(panorama_panel.Applet):
             config = {}
 
         self.set_homogeneous(True)
-        self.window_button_options = WindowButtonOptions(240)
+        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256))
         
         self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
         # This button doesn't belong to any window but is used for the button group and to be
@@ -492,4 +492,7 @@ class WFWindowList(panorama_panel.Applet):
             child = child.get_next_sibling()
 
     def get_config(self):
-        return {}
+        return {"max_button_width": self.window_button_options.max_width}
+
+    def output_changed(self):
+        self.get_wl_resources()

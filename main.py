@@ -154,6 +154,13 @@ class PanelConfigurator(Gtk.Frame):
         Gtk4LayerShell.set_monitor(self.panel, monitor)
         self.panel.show()
 
+        # Make the applets aware of the changed monitor
+        for area in (self.panel.left_area, self.panel.centre_area, self.panel.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.output_changed()
+                applet = applet.get_next_sibling()
+
 
 PANEL_POSITIONS_HUMAN = {
     Gtk.PositionType.TOP: "top",
