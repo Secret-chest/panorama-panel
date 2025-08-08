@@ -1,12 +1,13 @@
 panels:
-- position: top
+- position: bottom
   monitor: 0
   size: 40
   autohide: false
   hide_time: 300
   applets:
     left:
-    - WFWindowList: {}
+    - WFWindowList:
+        max_button_width: 256
     centre: []
     right:
     - ClockApplet:
