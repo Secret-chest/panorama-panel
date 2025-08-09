@@ -335,6 +335,7 @@ class Panel(Gtk.Window):
         self.open_popovers: set[int] = set()
 
         Gtk4LayerShell.init_for_window(self)
+        Gtk4LayerShell.set_namespace(self, "com.roundabout_host.panorama.panel")
         Gtk4LayerShell.set_monitor(self, monitor)
 
         Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
@@ -545,7 +546,7 @@ PANEL_POSITIONS_REVERSE = {
 
 class PanoramaPanel(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="com.roundabout_host.panorama.panel")
+        super().__init__()
         self.display = Gdk.Display.get_default()
         self.monitors = self.display.get_monitors()
         self.applets_by_name: dict[str, panorama_panel.Applet] = {}
