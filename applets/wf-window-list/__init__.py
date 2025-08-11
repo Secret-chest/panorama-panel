@@ -213,6 +213,10 @@ class WindowButton(Gtk.ToggleButton):
 
         self.insert_action_group("button", self.action_group)
 
+        self.middle_click_controller = Gtk.GestureClick(button=2)
+        self.middle_click_controller.connect("released", self.close_associated)
+        self.add_controller(self.middle_click_controller)
+
     def show_menu(self, gesture, n_presses, x, y):
         rect = Gdk.Rectangle()
         rect.x = int(x)
@@ -221,7 +225,7 @@ class WindowButton(Gtk.ToggleButton):
         rect.height = 1
         self.popover_menu.popup()
 
-    def close_associated(self, action, *args):
+    def close_associated(self, *args):
         self.window_id.close()
 
     def minimise_associated(self, action, *args):
