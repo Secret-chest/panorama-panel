@@ -137,7 +137,7 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
 
         if orientation == Gtk.Orientation.HORIZONTAL:
             min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
-            width = min(nat_width, self.options.max_width)
+            width = self.options.max_width
             return min_width, width, min_height, nat_height
         else:
             min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.VERTICAL, for_size)
