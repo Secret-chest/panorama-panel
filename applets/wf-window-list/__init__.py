@@ -305,9 +305,6 @@ class WFWindowList(panorama_panel.Applet):
             try:
                 message = self.wf_socket.read_next_event()
                 event = message.get("event")
-                # print(message)
-                # TODO: moving to another workspace with the view doesn't update the list
-                # until another view is focused
                 match event:
                     case "view-workspace-changed":
                         view = message.get("view", {})
