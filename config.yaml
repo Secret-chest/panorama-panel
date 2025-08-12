@@ -4,6 +4,7 @@ panels:
   size: 40
   autohide: false
   hide_time: 300
+  can_capture_keyboard: false
   applets:
     left:
     - WFWindowList:
