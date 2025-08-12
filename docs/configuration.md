@@ -14,6 +14,9 @@ keys:
 * `autohide`: whether the panel automatically hides leaving only 1px
 * `hide_time`: the duration in ms of the sliding animation (not applicable
   if `autohide` is `false`)
+* `can_capture_keyboard`: whether the panel can receive keyboard focus
+  (works best with special compositor setup; check
+  [accessibility.md](accessibility.md) for details)
 * `applets`: a dictionary with keys `left`, `centre`, `right`; they are actually
   named wrong and are start/centre/end areas, each key has a list of applets,
   each applet is described by a dictionary with a single key being the class
