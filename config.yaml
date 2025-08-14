@@ -1,5 +1,5 @@
 panels:
-- position: left
+- position: top
   monitor: 0
   size: 40
   autohide: false
@@ -47,9 +47,19 @@ panels:
             icon: applications-other
         trigger_name: app-menu
         icon_name: start-here-symbolic
-    - WFWindowList:
-        max_button_width: 256
     centre: []
     right:
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
+- position: bottom
+  monitor: 0
+  size: 40
+  autohide: false
+  hide_time: 300
+  can_capture_keyboard: false
+  applets:
+    left:
+    - WFWindowList:
+        max_button_width: 256
+    centre: []
+    right: []
