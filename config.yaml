@@ -7,6 +7,7 @@ panels:
   can_capture_keyboard: false
   applets:
     left:
+    - AppMenu: {}
     - WFWindowList:
         max_button_width: 256
     centre: []
