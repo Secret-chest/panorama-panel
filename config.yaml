@@ -45,6 +45,7 @@ panels:
           Other:
             menu_name: Other
             icon: applications-other
+        trigger_name: app-menu
     - WFWindowList:
         max_button_width: 256
     centre: []

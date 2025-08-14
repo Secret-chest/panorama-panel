@@ -131,11 +131,14 @@ class AppMenu(panorama_panel.Applet):
         if config is None:
             config = {}
         self.category_mappings = config.get("category_mappings", CATEGORY_MAPPINGS)
+        self.trigger_name = config.get("trigger_name", "app-menu")
         self.button = Gtk.MenuButton()
         self.button.set_has_frame(False)   # flat look
         self.icon = Gtk.Image.new_from_icon_name("start-here")
         self.button.set_child(self.icon)
         self.apps_by_id: dict[int, Gio.AppInfo] = {}
+        # Wait for the widget to be in a layer-shell window before doing this
+        self.connect("realize", lambda *args: self.add_trigger_to_app())
 
         self.menu = Gio.Menu()
         self.popover = Gtk.PopoverMenu.new_from_model_full(self.menu, Gtk.PopoverMenuFlags.NESTED)
@@ -167,6 +170,12 @@ class AppMenu(panorama_panel.Applet):
 
         self.options_window = None
 
+    def add_trigger_to_app(self):
+        app: Gtk.Application = self.get_root().get_application()
+        action = Gio.SimpleAction.new(self.trigger_name, None)
+        action.connect("activate", lambda *args: self.button.popup())
+        app.add_action(action)
+
     def launch_app(self, action, id: GLib.Variant):
         app = self.apps_by_id[int(id.get_string())]
         app.launch()
@@ -194,8 +203,12 @@ class AppMenu(panorama_panel.Applet):
     def show_options(self, _0=None, _1=None):
         ...
 
+    def shutdown(self):
+        app: Gtk.Application = self.get_root().get_application()
+        app.remove_action(self.trigger_name)
+
     def get_config(self):
-        return {"category_mappings": self.category_mappings}
+        return {"category_mappings": self.category_mappings, "trigger_name": self.trigger_name}
 
     def set_panel_position(self, position):
         self.popover.set_position(panorama_panel.OPPOSITE_POSITION[position])

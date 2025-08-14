@@ -42,6 +42,9 @@ class Applet(Gtk.Box):
     def get_config(self):
         return {}
 
+    def shutdown(self):
+        return
+
     def set_panel_position(self, position: Gtk.PositionType):
         return
 

@@ -551,7 +551,10 @@ PANEL_POSITIONS_REVERSE = {
 
 class PanoramaPanel(Gtk.Application):
     def __init__(self):
-        super().__init__()
+        super().__init__(
+                application_id="com.roundabout_host.roundabout.PanoramaPanel",
+                flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE
+        )
         self.display = Gdk.Display.get_default()
         self.monitors = self.display.get_monitors()
         self.applets_by_name: dict[str, panorama_panel.Applet] = {}
@@ -559,6 +562,15 @@ class PanoramaPanel(Gtk.Application):
         self.manager_window = None
         self.edit_mode = False
         self.drags = {}
+
+        self.add_main_option(
+            "trigger",
+            ord("t"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.STRING,
+            _("Trigger an action which can be processed by the applets"),
+            _("NAME")
+        )
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -644,8 +656,28 @@ class PanoramaPanel(Gtk.Application):
 
     def do_shutdown(self):
         print("Shutting down")
+        for panel in self.panels:
+            for area in (panel.left_area, panel.centre_area, panel.right_area):
+                applet = area.get_first_child()
+                while applet is not None:
+                    applet.shutdown()
+
+                    applet = applet.get_next_sibling()
         Gtk.Application.do_shutdown(self)
         self.save_config()
+
+    def do_command_line(self, command_line: Gio.ApplicationCommandLine):
+        options = command_line.get_options_dict()
+        args = command_line.get_arguments()[1:]
+
+        trigger_variant = options.lookup_value("trigger", GLib.VariantType("s"))
+        if trigger_variant:
+            action_name = trigger_variant.get_string()
+            print(app.list_actions())
+            self.activate_action(action_name, None)
+            print(f"Triggered {action_name}")
+
+        return 0
 
     def set_edit_mode(self, value):
         self.edit_mode = value
