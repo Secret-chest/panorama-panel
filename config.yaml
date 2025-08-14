@@ -1,5 +1,5 @@
 panels:
-- position: bottom
+- position: left
   monitor: 0
   size: 40
   autohide: false
