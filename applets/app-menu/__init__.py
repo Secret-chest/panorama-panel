@@ -134,7 +134,8 @@ class AppMenu(panorama_panel.Applet):
         self.trigger_name = config.get("trigger_name", "app-menu")
         self.button = Gtk.MenuButton()
         self.button.set_has_frame(False)   # flat look
-        self.icon = Gtk.Image.new_from_icon_name("start-here")
+        self.icon_name = config.get("icon_name", "start-here-symbolic")
+        self.icon = Gtk.Image.new_from_icon_name(self.icon_name)
         self.button.set_child(self.icon)
         self.apps_by_id: dict[int, Gio.AppInfo] = {}
         # Wait for the widget to be in a layer-shell window before doing this
@@ -208,7 +209,7 @@ class AppMenu(panorama_panel.Applet):
         app.remove_action(self.trigger_name)
 
     def get_config(self):
-        return {"category_mappings": self.category_mappings, "trigger_name": self.trigger_name}
+        return {"category_mappings": self.category_mappings, "trigger_name": self.trigger_name, "icon_name": self.icon_name}
 
     def set_panel_position(self, position):
         self.popover.set_position(panorama_panel.OPPOSITE_POSITION[position])

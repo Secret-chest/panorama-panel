@@ -46,6 +46,7 @@ panels:
             menu_name: Other
             icon: applications-other
         trigger_name: app-menu
+        icon_name: start-here-symbolic
     - WFWindowList:
         max_button_width: 256
     centre: []
