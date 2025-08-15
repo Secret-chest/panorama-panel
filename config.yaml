@@ -60,6 +60,8 @@ panels:
   applets:
     left:
     - WFWindowList:
-        max_button_width: 256
+        max_button_width: 256.0
+        show_only_this_wf_workspace: true
+        show_only_this_output: true
     centre: []
     right: []
