@@ -8,6 +8,10 @@ class Applet(Gtk.Box):
     name = "Generic applet"
     description = ""
 
+    __gsignals__ = {
+        "config-changed": (GObject.SIGNAL_RUN_FIRST, None, ())
+    }
+
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation)
         if orientation == Gtk.Orientation.VERTICAL:

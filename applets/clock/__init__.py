@@ -119,6 +119,7 @@ class ClockApplet(panorama_panel.Applet):
             GLib.source_remove(self.next_update)
             self.next_update = None
         self.set_time()
+        self.emit("config-changed")
 
     def show_options(self, _0=None, _1=None):
         if self.options_window is None:

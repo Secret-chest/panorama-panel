@@ -625,6 +625,8 @@ class WFWindowList(panorama_panel.Applet):
             child.queue_draw()
             child = child.get_next_sibling()
 
+        self.emit("config-changed")
+
     def get_config(self):
         return {"max_button_width": self.window_button_options.max_width}
 

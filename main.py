@@ -119,11 +119,15 @@ class PanelConfigurator(Gtk.Frame):
             return
         self.panel.set_size(int(adjustment.get_value()))
 
+        self.panel.get_application().save_config()
+
     @Gtk.Template.Callback()
     def toggle_autohide(self, switch: Gtk.Switch, value: bool):
         if not self.get_root():
             return
         self.panel.set_autohide(value, self.panel.hide_time)
+
+        self.panel.get_application().save_config()
 
     @Gtk.Template.Callback()
     def move_panel(self, button: Gtk.CheckButton):
@@ -144,6 +148,8 @@ class PanelConfigurator(Gtk.Frame):
                 applet.queue_resize()
                 applet = applet.get_next_sibling()
 
+        self.panel.get_application().save_config()
+
     @Gtk.Template.Callback()
     def move_to_monitor(self, adjustment: Gtk.Adjustment):
         if not self.get_root():
@@ -160,6 +166,8 @@ class PanelConfigurator(Gtk.Frame):
             while applet:
                 applet.output_changed()
                 applet = applet.get_next_sibling()
+
+        self.panel.get_application().save_config()
 
 
 PANEL_POSITIONS_HUMAN = {
@@ -263,6 +271,7 @@ class AppletArea(Gtk.Box):
         self.drop_target.connect("drop", self.drop_applet)
 
     def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
+        applet = self.get_root().get_application().drags[value]
         old_area: AppletArea = applet.get_parent()
         old_area.remove(applet)
         # Find the position where to insert the applet
@@ -284,6 +293,10 @@ class AppletArea(Gtk.Box):
         else:
             self.append(applet)
         applet.show()
+
+        self.get_root().get_application().drags.pop(value)
+        self.get_root().get_application().save_config()
+
         return True
 
     def set_edit_mode(self, value):
@@ -619,6 +632,7 @@ class PanoramaPanel(Gtk.Application):
                         AppletClass = self.applets_by_name[item[0]]
                         options = item[1]
                         applet_widget = AppletClass(orientation=panel.get_orientation(), config=options)
+                        applet_widget.connect("config-changed", self.save_config)
                         applet_widget.set_panel_position(panel.position)
 
                         area.append(applet_widget)
@@ -629,7 +643,8 @@ class PanoramaPanel(Gtk.Application):
     def do_activate(self):
         Gio.Application.do_activate(self)
 
-    def save_config(self):
+    def save_config(self, *args):
+        print("Saving configuration file")
         with open(get_config_file(), "w") as config_file:
             yaml_writer = yaml.YAML(typ="rt")
             data = {"panels": []}
@@ -668,7 +683,6 @@ class PanoramaPanel(Gtk.Application):
 
                     applet = applet.get_next_sibling()
         Gtk.Application.do_shutdown(self)
-        self.save_config()
 
     def do_command_line(self, command_line: Gio.ApplicationCommandLine):
         options = command_line.get_options_dict()
