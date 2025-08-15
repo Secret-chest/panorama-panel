@@ -34,18 +34,18 @@ _ = lambda x: locale.dgettext("panorama-app-menu", x)
 
 
 CATEGORY_MAPPINGS = {
-    "Utility": {"menu_name": _("Accessories"), "icon": "applications-accessories"},
-    "Development": {"menu_name": _("Programming"), "icon": "applications-development"},
-    "Game": {"menu_name": _("Games"), "icon": "applications-games"},
-    "Graphics": {"menu_name": _("Graphics"), "icon": "applications-graphics"},
-    "Network": {"menu_name": _("Network"), "icon": "applications-internet"},
-    "AudioVideo": {"menu_name": _("Multimedia"), "icon": "applications-multimedia"},
-    "Office": {"menu_name": _("Office"), "icon": "applications-office"},
-    "Science": {"menu_name": _("Science"), "icon": "applications-science"},
-    "Education": {"menu_name": _("Education"), "icon": "applications-education"},
-    "System": {"menu_name": _("System"), "icon": "applications-system"},
-    "Settings": {"menu_name": _("Settings"), "icon": "preferences-desktop"},
-    "Other": {"menu_name": _("Other"), "icon": "applications-other"},
+    "Utility": {"menu_name": "Accessories", "icon": "applications-accessories"},
+    "Development": {"menu_name": "Programming", "icon": "applications-development"},
+    "Game": {"menu_name": "Games", "icon": "applications-games"},
+    "Graphics": {"menu_name": "Graphics", "icon": "applications-graphics"},
+    "Network": {"menu_name": "Network", "icon": "applications-internet"},
+    "AudioVideo": {"menu_name": "Multimedia", "icon": "applications-multimedia"},
+    "Office": {"menu_name": "Office", "icon": "applications-office"},
+    "Science": {"menu_name": "Science", "icon": "applications-science"},
+    "Education": {"menu_name": "Education", "icon": "applications-education"},
+    "System": {"menu_name": "System", "icon": "applications-system"},
+    "Settings": {"menu_name": "Settings", "icon": "preferences-desktop"},
+    "Other": {"menu_name": "Other", "icon": "applications-other"},
 }
 
 custom_css = """
@@ -239,7 +239,7 @@ class AppMenu(panorama_panel.Applet):
 
         for category, info in self.category_mappings.items():
             if apps_by_category[category]:
-                item = Gio.MenuItem.new(info["menu_name"])
+                item = Gio.MenuItem.new(_(info["menu_name"]))
                 item.set_icon(Gio.ThemedIcon.new(info["icon"]))
                 submenu = Gio.Menu()
 
