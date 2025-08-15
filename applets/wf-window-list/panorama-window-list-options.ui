@@ -83,6 +83,46 @@ along with this program. If not, see <https://www.gnu.org/licenses/>. -->
                     </child>
                   </object>
                 </child>
+                <child>
+                  <object class="GtkFrame">
+                    <property name="label-widget">
+                      <object class="GtkLabel">
+                        <property name="label" translatable="yes">Windows to show</property>
+                        <attributes>
+                          <attribute name="weight" value="bold"/>
+                        </attributes>
+                      </object>
+                    </property>
+                    <child>
+                      <object class="GtkListBox">
+                        <property name="selection-mode">none</property>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
+                            <child>
+                              <object class="GtkBox">
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">Show only windows on this workspace</property>
+                                    <property name="use-markup">True</property>
+                                    <property name="wrap">True</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="workspace_filter_checkbutton">
+                                    <signal name="activate" handler="workspace_filter_changed"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
           </object>

@@ -61,6 +61,7 @@ gtk = ffi.dlopen("libgtk-4.so.1")
 class WindowListOptions(Gtk.Window):
     __gtype_name__ = "WindowListOptions"
     button_width_adjustment: Gtk.Adjustment = Gtk.Template.Child()
+    workspace_filter_checkbutton: Gtk.CheckButton = Gtk.Template.Child()
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -363,7 +364,7 @@ class WFWindowList(panorama_panel.Applet):
     def on_wf_event(self, source, condition):
         if condition & GLib.IO_IN:
             if not self.show_only_this_wf_workspace:
-                return
+                return True
             try:
                 message = self.wf_socket.read_next_event()
                 event = message.get("event")
@@ -618,12 +619,26 @@ class WFWindowList(panorama_panel.Applet):
             self.options_window = WindowListOptions()
             self.options_window.button_width_adjustment.set_value(self.window_button_options.max_width)
             self.options_window.button_width_adjustment.connect("value-changed", self.update_button_options)
+            self.options_window.workspace_filter_checkbutton.set_active(self.show_only_this_wf_workspace)
+            self.options_window.workspace_filter_checkbutton.connect("toggled", self.update_workspace_filter)
 
             def reset_window(*args):
                 self.options_window = None
 
             self.options_window.connect("close-request", reset_window)
         self.options_window.present()
+
+    def remove_workspace_filtering(self):
+        for button in self.toplevel_buttons.values():
+            if button.get_parent() is None:
+                self.append(button)
+
+    def update_workspace_filter(self, checkbutton):
+        self.show_only_this_wf_workspace = checkbutton.get_active()
+        if checkbutton.get_active():
+            self.filter_to_wf_workspace()
+        else:
+            self.remove_workspace_filtering()
 
     def update_button_options(self, adjustment):
         self.window_button_options.max_width = adjustment.get_value()
