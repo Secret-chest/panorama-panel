@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-04 14:19+0300\n"
+"POT-Creation-Date: 2025-08-15 23:40+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,16 +17,28 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: __init__.py:231
+#: __init__.py:190
+msgid "_Minimise"
+msgstr ""
+
+#: __init__.py:191
+msgid "Ma_ximise"
+msgstr ""
+
+#: __init__.py:194
+msgid "_Close"
+msgstr ""
+
+#: __init__.py:195 __init__.py:599
+msgid "Window list _options"
+msgstr ""
+
+#: __init__.py:301
 msgid "Wayfire window list"
 msgstr ""
 
-#: __init__.py:232
+#: __init__.py:302
 msgid "Traditional window list (for Wayfire and other wlroots compositors)"
-msgstr ""
-
-#: __init__.py:417
-msgid "Window list _options"
 msgstr ""
 
 #: panorama-window-list-options.ui:24
@@ -39,4 +51,12 @@ msgstr ""
 
 #: panorama-window-list-options.ui:59
 msgid "Maximum width of window buttons"
+msgstr ""
+
+#: panorama-window-list-options.ui:90
+msgid "Windows to show"
+msgstr ""
+
+#: panorama-window-list-options.ui:108
+msgid "Show only windows on this workspace"
 msgstr ""
