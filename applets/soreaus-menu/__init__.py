@@ -49,7 +49,7 @@ class SoreausMenu(panorama_panel.Applet):
         self.popover = Gtk.Popover()
         self.popover.set_parent(self)
         self.flowbox = Gtk.FlowBox()
-        self.flowbox_item_focus_signal = self.flowbox.connect("selected-children-changed", on_flowbox_item_focus)
+        self.flowbox_item_focus_signal = self.flowbox.connect("selected-children-changed", self.on_flowbox_item_focus)
         self.populate_menu_entries()
         self.scrolled_window = Gtk.ScrolledWindow()
         self.scrolled_window.set_child(self.flowbox)
