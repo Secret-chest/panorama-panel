@@ -42,10 +42,14 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 
 from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio, GObject
+from gi.events import GLibEventLoopPolicy
 
 sys.path.insert(0, str((Path(__file__).parent / "shared").resolve()))
 
 import panorama_panel
+
+import asyncio
+asyncio.set_event_loop_policy(GLibEventLoopPolicy())
 
 locale.bindtextdomain("panorama-panel", "locale")
 locale.textdomain("panorama-panel")
