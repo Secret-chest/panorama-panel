@@ -361,6 +361,14 @@ class WFWindowList(panorama_panel.Applet):
             # Wayfire raises Exception itself, so it cannot be narrowed down
             self.wf_socket = None
 
+    def get_wf_output_by_name(self, name):
+        if not self.wf_socket:
+            return None
+        for output in self.wf_socket.list_outputs():
+            if output["name"] == name:
+                return output
+        return None
+
     def on_wf_event(self, source, condition):
         if condition & GLib.IO_IN:
             try:
@@ -369,8 +377,7 @@ class WFWindowList(panorama_panel.Applet):
                 match event:
                     case "view-workspace-changed":
                         view = message.get("view", {})
-                        output = self.wf_socket.get_output(self.get_root().monitor_index + 1)
-                        if view["output-id"] == self.get_root().monitor_index + 1:
+                        if view["output-name"] == self.get_root().monitor_name:
                             current_workspace = output["workspace"]["x"], output["workspace"]["y"]
                             if not self.show_only_this_wf_workspace or (message["to"]["x"], message["to"]["y"]) == current_workspace:
                                 if self.toplevel_buttons_by_wf_id[view["id"]].get_parent() is None:
@@ -380,8 +387,8 @@ class WFWindowList(panorama_panel.Applet):
                                     # Remove out-of-workspace window
                                     self.remove(self.toplevel_buttons_by_wf_id[view["id"]])
                     case "wset-workspace-changed":
-                        output_id = self.get_root().monitor_index + 1
-                        if message["wset-data"]["output-id"] == output_id:
+                        output_name = self.get_root().monitor_name
+                        if message["wset-data"]["output-name"] == output_name:
                             # It has changed on this monitor; refresh the window list
                             self.filter_to_wf_workspace()
 
@@ -424,7 +431,7 @@ class WFWindowList(panorama_panel.Applet):
         if not self.show_only_this_wf_workspace:
             return
 
-        output = self.wf_socket.get_output(self.get_root().monitor_index + 1)
+        output = self.get_wf_output_by_name(self.get_root().monitor_name)
         for wf_id, button in self.toplevel_buttons_by_wf_id.items():
             view = self.wf_socket.get_view(wf_id)
             mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
@@ -517,6 +524,10 @@ class WFWindowList(panorama_panel.Applet):
             button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options))
             button.connect("clicked", self.on_button_click)
             self.toplevel_buttons[handle] = button
+        else:
+            button = self.toplevel_buttons[handle]
+
+        if output == self.my_output:
             self.append(button)
             self.set_all_rectangles()
 

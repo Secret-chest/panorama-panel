@@ -24,6 +24,7 @@ import sys
 import importlib
 import time
 import traceback
+import faulthandler
 import typing
 import locale
 from itertools import accumulate, chain
@@ -31,6 +32,8 @@ from pathlib import Path
 import ruamel.yaml as yaml
 from pywayland.client import Display
 from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor
+
+faulthandler.enable()
 
 os.environ["GI_TYPELIB_PATH"] = "/usr/local/lib/x86_64-linux-gnu/girepository-1.0"
 
@@ -339,14 +342,14 @@ POSITION_TO_LAYER_SHELL_EDGE = {
 
 
 class Panel(Gtk.Window):
-    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, monitor_index: int = 0, autohide: bool = False, hide_time: int = 0, can_capture_keyboard: bool = False):
+    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, autohide: bool = False, hide_time: int = 0, can_capture_keyboard: bool = False):
         super().__init__(application=application)
         self.drop_motion_controller = None
         self.motion_controller = None
         self.set_decorated(False)
         self.position = None
         self.autohide = None
-        self.monitor_index = monitor_index
+        self.monitor_name = monitor.get_connector()
         self.hide_time = None
         self.can_capture_keyboard = can_capture_keyboard
         self.open_popovers: set[int] = set()
@@ -620,7 +623,7 @@ class PanoramaPanel(Gtk.Application):
                 hide_time = panel_data["hide_time"]
                 can_capture_keyboard = panel_data["can_capture_keyboard"]
 
-                panel = Panel(self, monitor, position, size, monitor_index, autohide, hide_time, can_capture_keyboard)
+                panel = Panel(self, monitor, position, size, autohide, hide_time, can_capture_keyboard)
                 self.panels.append(panel)
 
                 print(f"{size}px panel on {position} edge of monitor {monitor_index}, autohide is {autohide} ({hide_time}ms)")

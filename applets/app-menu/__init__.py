@@ -51,8 +51,6 @@ custom_css = """
 }
 
 .no-menu-item-padding:dir(rtl) {
-        locale.bindtextdomain("panorama-app-menu", module_directory / "locale")
-        _ = lambda x: locale.dgettext("panorama-app-menu", x)
     padding-right: 0;
 }
 """
