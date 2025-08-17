@@ -537,6 +537,7 @@ class WFWindowList(panorama_panel.Applet):
         else:
             button = self.toplevel_buttons[handle]
             button.window_title = title
+        button.set_tooltip_text(title)
 
     def set_all_rectangles(self):
         child = self.get_first_child()
