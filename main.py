@@ -580,6 +580,8 @@ class PanoramaPanel(Gtk.Application):
         )
         self.display = Gdk.Display.get_default()
         self.monitors = self.display.get_monitors()
+        for monitor in self.monitors:
+            monitor.output_proxy = None
         self.applets_by_name: dict[str, panorama_panel.Applet] = {}
         self.panels: list[Panel] = []
         self.manager_window = None
