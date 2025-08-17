@@ -489,6 +489,8 @@ class WFWindowList(panorama_panel.Applet):
             self.manager = registry.bind(name, ZwlrForeignToplevelManagerV1, version)
             self.manager.dispatcher["toplevel"] = self.on_new_toplevel
             self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
+            self.display.roundtrip()
+            self.display.flush()
         elif interface == "wl_seat":
             self.print_log("Seat found")
             self.seat = registry.bind(name, WlSeat, version)

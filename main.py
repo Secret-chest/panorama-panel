@@ -46,16 +46,15 @@ from gi.events import GLibEventLoopPolicy
 
 sys.path.insert(0, str((Path(__file__).parent / "shared").resolve()))
 
-import panorama_panel
-
-import asyncio
-asyncio.set_event_loop_policy(GLibEventLoopPolicy())
-
 locale.bindtextdomain("panorama-panel", "locale")
 locale.textdomain("panorama-panel")
 locale.setlocale(locale.LC_ALL)
 _ = locale.gettext
 
+import panorama_panel
+
+import asyncio
+asyncio.set_event_loop_policy(GLibEventLoopPolicy())
 
 custom_css = """
 .panel-flash {
