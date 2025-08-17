@@ -59,6 +59,7 @@ class Volume(panorama_panel.Applet):
         self.volume_popover.set_child(self.volume_scale)
         self.volume_popover.connect("show", self.on_popover_show)
         self.menu_button.set_popover(self.volume_popover)
+        self.menu_button.set_has_frame(False)
         scroll_controller = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
         scroll_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         self.volume_popover.add_controller(scroll_controller)
