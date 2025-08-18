@@ -547,11 +547,14 @@ def load_packages_from_dir(dir_path: Path):
             continue
 
         if path.is_dir() and (path / "__init__.py").exists():
-            module_name = path.name
-            spec = importlib.util.spec_from_file_location(module_name, path / "__init__.py")
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            loaded_modules.append(module)
+            try:
+                module_name = path.name
+                spec = importlib.util.spec_from_file_location(module_name, path / "__init__.py")
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                loaded_modules.append(module)
+            except Exception as e:
+                print(f"Failed to load applet module {path.name}: {e}", file=sys.stderr)
         else:
             continue
 
