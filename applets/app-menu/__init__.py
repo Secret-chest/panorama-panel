@@ -240,6 +240,9 @@ class AppMenu(panorama_panel.Applet):
             if not category_found:
                 apps_by_category["Other"].append(app)
 
+        for apps in apps_by_category.values():
+            apps.sort(key=lambda app: app.get_display_name())
+
         for category, info in self.category_mappings.items():
             if apps_by_category[category]:
                 item = Gio.MenuItem.new(_(info["menu_name"]))
