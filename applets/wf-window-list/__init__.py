@@ -537,9 +537,6 @@ class WFWindowList(panorama_panel.Applet):
         self.set_all_rectangles()
 
     def on_output_left(self, handle, output):
-        if not self.show_only_this_output:
-            return
-
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             if button.get_parent() == self:
