@@ -356,6 +356,8 @@ class Panel(Gtk.Window):
         self.can_capture_keyboard = can_capture_keyboard
         self.open_popovers: set[int] = set()
 
+        self.add_css_class("panorama-panel")
+
         Gtk4LayerShell.init_for_window(self)
         Gtk4LayerShell.set_namespace(self, "com.roundabout_host.panorama.panel")
         Gtk4LayerShell.set_monitor(self, monitor)

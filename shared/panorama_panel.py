@@ -14,6 +14,7 @@ class Applet(Gtk.Box):
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation)
+        self.add_css_class("panorama-panel-applet")
         if orientation == Gtk.Orientation.VERTICAL:
             self.set_hexpand(True)
             self.set_vexpand(False)
