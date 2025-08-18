@@ -50,7 +50,10 @@ panels:
     centre:
     - NotifierApplet: {}
     right:
-    - Volume: {}
+    - Volume:
+        percentage_reveal: 1000
+        popdown_after_manual: 2000
+        percentage_animation_time: 250
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
 - position: bottom
