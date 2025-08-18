@@ -354,7 +354,7 @@ class WFWindowList(panorama_panel.Applet):
         try:
             import wayfire
             self.wf_socket = wayfire.WayfireSocket()
-            self.wf_socket.watch()
+            self.wf_socket.watch(["view-workspace-changed", "wset-workspace-changed"])
             fd = self.wf_socket.client.fileno()
             GLib.io_add_watch(GLib.IOChannel.unix_new(fd), GLib.IO_IN, self.on_wf_event, priority=GLib.PRIORITY_HIGH)
         except:
@@ -380,13 +380,14 @@ class WFWindowList(panorama_panel.Applet):
                         if view["output-name"] == self.get_root().monitor_name:
                             output = self.get_wf_output_by_name(view["output-name"])
                             current_workspace = output["workspace"]["x"], output["workspace"]["y"]
+                            button = self.toplevel_buttons_by_wf_id[view["id"]]
                             if not self.show_only_this_wf_workspace or (message["to"]["x"], message["to"]["y"]) == current_workspace:
-                                if self.toplevel_buttons_by_wf_id[view["id"]].get_parent() is None:
-                                    self.append(self.toplevel_buttons_by_wf_id[view["id"]])
+                                if button.get_parent() is None and button.output == self.my_output:
+                                    self.append(button)
                             else:
-                                if self.toplevel_buttons_by_wf_id[view["id"]].get_parent() is self:
+                                if button.get_parent() is self:
                                     # Remove out-of-workspace window
-                                    self.remove(self.toplevel_buttons_by_wf_id[view["id"]])
+                                    self.remove(button)
                     case "wset-workspace-changed":
                         output_name = self.get_root().monitor_name
                         if message["wset-data"]["output-name"] == output_name:
@@ -439,7 +440,7 @@ class WFWindowList(panorama_panel.Applet):
             mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
             output_width = output["geometry"]["width"]
             output_height = output["geometry"]["height"]
-            if 0 <= mid_x < output_width and 0 <= mid_y < output_height:
+            if 0 <= mid_x < output_width and 0 <= mid_y < output_height and button.output == self.my_output:
                 # It is in this workspace; keep it
                 if button.get_parent() is None:
                     self.append(button)
@@ -523,10 +524,12 @@ class WFWindowList(panorama_panel.Applet):
 
     def on_output_entered(self, handle, output):
         button = WindowButton(handle, handle.title)
+        button.output = None
 
         if self.show_only_this_output and output != self.my_output:
             return
 
+        button.output = output
         self.set_title(button, handle.title)
         button.set_group(self.initial_button)
         button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options))
@@ -540,6 +543,7 @@ class WFWindowList(panorama_panel.Applet):
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             if button.get_parent() == self:
+                button.output = None
                 self.remove(button)
             self.set_all_rectangles()
 
