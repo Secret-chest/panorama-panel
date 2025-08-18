@@ -157,7 +157,6 @@ class Volume(panorama_panel.Applet):
         self.current_volume = new_volume
         self.volume_scale.set_value(self.current_volume)
         self.set_button_icon()
-        self.menu_button.popup()
         if self.popdown_timeout is not None:
             GLib.source_remove(self.popdown_timeout)
         self.popdown_timeout = GLib.timeout_add(2000, self.close_scale_popover)
