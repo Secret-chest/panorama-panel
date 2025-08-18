@@ -163,6 +163,7 @@ class PanelConfigurator(Gtk.Frame):
         app: PanoramaPanel = self.get_root().get_application()
         monitor = app.monitors[int(self.monitor_number_adjustment.get_value())]
         self.panel.unmap()
+        self.panel.monitor_index = int(self.monitor_number_adjustment.get_value())
         Gtk4LayerShell.set_monitor(self.panel, monitor)
         self.panel.show()
 
@@ -342,7 +343,7 @@ POSITION_TO_LAYER_SHELL_EDGE = {
 
 
 class Panel(Gtk.Window):
-    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, autohide: bool = False, hide_time: int = 0, can_capture_keyboard: bool = False):
+    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, autohide: bool = False, hide_time: int = 0, can_capture_keyboard: bool = False, monitor_index: int = 0):
         super().__init__(application=application)
         self.drop_motion_controller = None
         self.motion_controller = None
@@ -351,6 +352,7 @@ class Panel(Gtk.Window):
         self.autohide = None
         self.monitor_name = monitor.get_connector()
         self.hide_time = None
+        self.monitor_index = 0
         self.can_capture_keyboard = can_capture_keyboard
         self.open_popovers: set[int] = set()
 
@@ -625,7 +627,7 @@ class PanoramaPanel(Gtk.Application):
                 hide_time = panel_data["hide_time"]
                 can_capture_keyboard = panel_data["can_capture_keyboard"]
 
-                panel = Panel(self, monitor, position, size, autohide, hide_time, can_capture_keyboard)
+                panel = Panel(self, monitor, position, size, autohide, hide_time, can_capture_keyboard, monitor_index)
                 self.panels.append(panel)
 
                 print(f"{size}px panel on {position} edge of monitor {monitor_index}, autohide is {autohide} ({hide_time}ms)")

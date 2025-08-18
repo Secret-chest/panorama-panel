@@ -111,7 +111,9 @@ class NotifierApplet(panorama_panel.Applet):
         self.stack = Gtk.Stack()
         self.button.set_child(self.stack)
         self.notification_indicator = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        self.notification_indicator.append(Gtk.Image.new_from_icon_name(""))
+        self.notification_indicator.append(Gtk.Image.new_from_icon_name("emblem-important"))
+        self.notification_count_label = Gtk.Label.new("0")
+        self.notification_indicator.append(self.notification_count_label)
         self.stack.add_child(self.notification_indicator)
         self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_UP_DOWN)
         self.stack.set_transition_duration(500)
@@ -127,10 +129,18 @@ class NotifierApplet(panorama_panel.Applet):
         self.stack.add_child(new_child)
         self.stack.set_visible_child(new_child)
         def remove_notification():
-            self.stack.set_visible_child(self.stack.get_visible_child().get_prev_sibling())
             def remove_child():
                 self.stack.remove(new_child)
-            GLib.timeout_add(self.stack.get_transition_duration(), remove_child)
+
+            if self.stack.get_visible_child() == new_child:
+                self.stack.set_visible_child(self.stack.get_visible_child().get_prev_sibling())
+                GLib.timeout_add(self.stack.get_transition_duration(), remove_child)
+            else:
+                # TODO: split the time
+                def readd_timeout(*args):
+                    if new_child == self.stack.get_visible_child():
+                        GLib.timeout_add(self.stack.get_transition_duration(), remove_notification)
+                self.stack.connect("notify::visible-child", readd_timeout)
             return False
         if expire_timeout <= 0:
             expire_timeout = 2500
