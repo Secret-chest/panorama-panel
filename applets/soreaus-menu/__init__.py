@@ -230,7 +230,7 @@ class SoreausMenu(panorama_panel.Applet):
 
     def populate_menu_entries(self):
         if self.search_entry.get_text():
-            desktop_names = Gio.DesktopAppInfo.search(self.search_entry.get_text())
+            desktop_names = Gio.DesktopAppInfo.search(self.search_entry.get_text().lower())
 
             app_infos = []
 
