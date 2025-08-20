@@ -7,7 +7,11 @@ panels:
   can_capture_keyboard: false
   applets:
     left:
-    - SoreausMenu: {}
+    - SoreausMenu:
+        width: 400
+        height: 576
+        icon_name: start-here-symbolic
+        icon_size: 24
     - AppMenu:
         category_mappings:
           Utility:
