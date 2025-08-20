@@ -190,6 +190,8 @@ class SoreausMenu(panorama_panel.Applet):
         self.button.set_popover(self.popover)
         self.logout_ui = WayfireLogoutUI()
         self.populate_menu_entries()
+        self.app_info_monitor = Gio.AppInfoMonitor.get()
+        self.app_info_monitor.connect("changed", self.populate_menu_entries)
 
     def click_first_button(self, search_entry):
         flowbox_child = self.flowbox.get_first_child()
@@ -199,7 +201,12 @@ class SoreausMenu(panorama_panel.Applet):
 
     def on_search_changed(self, search_entry):
         self.flowbox.remove_all()
-        self.populate_menu_entries()
+        text =  self.search_entry.get_text()
+        for button in self.cached_buttons:
+            if (button.name and text in button.name) or \
+               (button.desc and text in button.desc) or \
+               (button.exe and text in button.exe):
+                self.flowbox.append(button)
 
     def on_logout_button_clicked(self, button):
         self.logout_ui.present()
@@ -228,23 +235,10 @@ class SoreausMenu(panorama_panel.Applet):
         subprocess.Popen(app_button.command, start_new_session=True)
         self.popover.popdown()
 
-    def populate_menu_entries(self):
-        if self.search_entry.get_text():
-            desktop_names = Gio.DesktopAppInfo.search(self.search_entry.get_text().lower())
-
-            app_infos = []
-
-            for sublist in desktop_names:
-                for desktop_name in sublist:
-                    try:
-                        app_infos.append(Gio.DesktopAppInfo.new(desktop_name))
-                    except TypeError:
-                        # The constructor may return a C NULL if the file is unable to be launched,
-                        # so skip the app
-                        pass
-        else:
-            app_infos = Gio.AppInfo.get_all()
-            app_infos.sort(key=lambda app_info: app_info.get_display_name())
+    def populate_menu_entries(self, app_info_monitor=None):
+        app_infos = Gio.AppInfo.get_all()
+        app_infos.sort(key=lambda app_info: app_info.get_display_name().lower())
+        self.cached_buttons = []
 
         for app_info in app_infos:
             app_categories = app_info.get_categories()
@@ -282,3 +276,4 @@ class SoreausMenu(panorama_panel.Applet):
             self.flowbox.append(app_button)
             app_button.connect("clicked", self.app_button_clicked)
             app_button_box.prepend(image)
+            self.cached_buttons.append(app_button)
