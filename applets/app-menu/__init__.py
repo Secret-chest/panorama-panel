@@ -142,6 +142,7 @@ class AppMenu(panorama_panel.Applet):
         self.button = Gtk.MenuButton()
         self.button.set_has_frame(False)   # flat look
         self.icon = Gtk.Image.new_from_icon_name(self.icon_name)
+        self.icon.set_pixel_size(config.get("icon_size", 24))
         self.button.set_child(self.icon)
         self.apps_by_id: dict[int, Gio.AppInfo] = {}
         # Wait for the widget to be in a layer-shell window before doing this
@@ -219,7 +220,12 @@ class AppMenu(panorama_panel.Applet):
         app.remove_action(self.trigger_name)
 
     def get_config(self):
-        return {"category_mappings": self.category_mappings, "trigger_name": self.trigger_name, "icon_name": self.icon_name}
+        return {
+            "category_mappings": self.category_mappings,
+            "trigger_name": self.trigger_name,
+            "icon_name": self.icon_name,
+            "icon_size": self.icon_size,
+        }
 
     def set_panel_position(self, position):
         self.popover.set_position(panorama_panel.OPPOSITE_POSITION[position])

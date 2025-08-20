@@ -105,7 +105,8 @@ class BriefNotification(Gtk.Box):
         Gtk.Box.__init__(self, orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         if not app_icon:
             app_icon = "preferences-desktop-notifications"
-        self.append(Gtk.Image.new_from_icon_name(app_icon))
+        self.image = Gtk.Image.new_from_icon_name(app_icon)
+        self.append(self.image)
         self.append(Gtk.Label.new(summary))
         self.set_halign(Gtk.Align.CENTER)
 
@@ -151,13 +152,17 @@ class NotifierApplet(panorama_panel.Applet):
         if config is None:
             config = {}
 
+        self.icon_size = config.get("icon_size", 24)
+
         self.button = Gtk.MenuButton()
         self.button.set_has_frame(False)
         self.button.add_css_class("notification-button")
         self.stack = Gtk.Stack()
         self.button.set_child(self.stack)
         self.notification_indicator = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        self.notification_indicator.append(Gtk.Image.new_from_icon_name("emblem-important"))
+        self.status_icon = Gtk.Image.new_from_icon_name("emblem-important")
+        self.status_icon.set_pixel_size(self.icon_size)
+        self.notification_indicator.append(self.status_icon)
         self.notification_indicator.set_halign(Gtk.Align.CENTER)
         self.notification_count_label = Gtk.Label.new(locale.format_string("%d", 0))
         self.notification_count = 0
@@ -178,6 +183,7 @@ class NotifierApplet(panorama_panel.Applet):
 
     def push_notification(self, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout):
         new_child = BriefNotification(app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout)
+        new_child.image.set_pixel_size(self.icon_size)
         self.stack.add_child(new_child)
         self.stack.set_visible_child(new_child)
         def remove_notification():
@@ -204,7 +210,9 @@ class NotifierApplet(panorama_panel.Applet):
         # TODO: notify that it was closed
 
     def get_config(self):
-        return {}
+        return {
+            "icon_size": self.icon_size,
+        }
 
     def shutdown(self):
         self.publishing.unpublish()

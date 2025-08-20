@@ -166,7 +166,7 @@ class WindowButton(Gtk.ToggleButton):
         self.set_has_frame(False)
         self.label = Gtk.Label()
         self.icon = Gtk.Image.new_from_icon_name("application-x-executable")
-        box = Gtk.Box()
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         box.append(self.icon)
         box.append(self.label)
         self.set_child(box)
@@ -310,6 +310,7 @@ class WFWindowList(panorama_panel.Applet):
         self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256))
         self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
         self.show_only_this_output = config.get("show_only_this_output", True)
+        self.icon_size = config.get("icon_size", 24)
         
         self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
         self.toplevel_buttons_by_wf_id: dict[int, WindowButton] = {}
@@ -526,6 +527,7 @@ class WFWindowList(panorama_panel.Applet):
 
     def on_output_entered(self, handle, output):
         button = WindowButton(handle, handle.title)
+        button.icon.set_pixel_size(self.icon_size)
         button.output = None
 
         if self.show_only_this_output and output != self.my_output:

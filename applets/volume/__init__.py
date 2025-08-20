@@ -45,6 +45,7 @@ class Volume(panorama_panel.Applet):
         self.popdown_after_manual = config.get("popdown_after_manual", 2000)
         self.percentage_reveal = config.get("percentage_reveal", 1000)
         self.percentage_animation_time = config.get("percentage_animation_time", 250)
+        self.icon_size = config.get("icon_size", 24)
         asyncio.create_task(self.main())
 
     async def main(self):
@@ -66,7 +67,7 @@ class Volume(panorama_panel.Applet):
         self.menu_button.set_popover(self.volume_popover)
         self.menu_button.set_has_frame(False)
         self.button_content = Gtk.Box(orientation=self.get_orientation())
-        self.icon = Gtk.Image()
+        self.icon = Gtk.Image(pixel_size=self.icon_size)
         self.button_content.append(self.icon)
         self.menu_button.set_child(self.button_content)
         scroll_controller = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
@@ -247,4 +248,5 @@ class Volume(panorama_panel.Applet):
             "percentage_reveal": self.percentage_reveal,
             "popdown_after_manual": self.popdown_after_manual,
             "percentage_animation_time": self.percentage_animation_time,
+            "icon_size": self.icon_size,
         }
