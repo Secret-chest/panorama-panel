@@ -195,7 +195,7 @@ class Volume(panorama_panel.Applet):
         loop.create_task(self.idle_volume_update())
 
     def update_text(self):
-        self.percentage_label.set_text(f"{locale.format_string('%d', self.current_volume * 100)}%")
+        self.percentage_label.set_text(f"{locale.format_string("%d", self.current_volume * 100)}%")
 
     async def idle_update_scale(self):
         server_info = await self.pulse.server_info()
