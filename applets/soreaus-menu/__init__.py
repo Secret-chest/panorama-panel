@@ -165,7 +165,6 @@ class SoreausMenu(panorama_panel.Applet):
         self.flowbox.set_valign(Gtk.Align.START)
         self.flowbox.set_homogeneous(True)
         self.flowbox_item_focus_signal = self.flowbox.connect("selected-children-changed", self.on_flowbox_item_focus)
-        self.app_buttons = []
         self.scrolled_window = Gtk.ScrolledWindow()
         self.scrolled_window.set_size_request(-1, config.get("height", 360))
         self.scrolled_window.set_child(self.flowbox)
@@ -283,4 +282,3 @@ class SoreausMenu(panorama_panel.Applet):
             self.flowbox.append(app_button)
             app_button.connect("clicked", self.app_button_clicked)
             app_button_box.prepend(image)
-            self.app_buttons.append(app_button)
