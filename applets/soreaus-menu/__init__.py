@@ -245,6 +245,7 @@ class SoreausMenu(panorama_panel.Applet):
             app_button_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             app_button_box.append(app_label)
             app_button.set_child(app_button_box)
+            app_button.set_has_frame(False)
 
             image = Gtk.Image()
             image.set_icon_size(Gtk.IconSize.LARGE)
