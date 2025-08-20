@@ -201,11 +201,11 @@ class SoreausMenu(panorama_panel.Applet):
 
     def on_search_changed(self, search_entry):
         self.flowbox.remove_all()
-        text =  self.search_entry.get_text()
+        text =  self.search_entry.get_text().lower()
         for button in self.cached_buttons:
-            if (button.name and text in button.name) or \
-               (button.desc and text in button.desc) or \
-               (button.exe and text in button.exe):
+            if (button.name and text in button.name.lower()) or \
+               (button.desc and text in button.desc.lower()) or \
+               (button.exe and text in button.exe.lower()):
                 self.flowbox.append(button)
 
     def on_logout_button_clicked(self, button):
