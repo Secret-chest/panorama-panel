@@ -605,6 +605,8 @@ class WFWindowList(panorama_panel.Applet):
             self.set_app_id(button, app_id)
 
     def on_closed(self, handle):
+        if handle not in self.toplevel_buttons:
+            return
         button: WindowButton = self.toplevel_buttons[handle]
         wf_id = button.wf_ipc_id
         if handle in self.toplevel_buttons:
