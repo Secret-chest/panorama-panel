@@ -232,7 +232,7 @@ class SearchMenu(panorama_panel.Applet):
         self.popover.popup()
 
     def app_button_clicked(self, app_button):
-        subprocess.Popen(app_button.command, start_new_session=True)
+        app_button.execute()
         self.popover.popdown()
 
     def populate_menu_entries(self, app_info_monitor=None):
@@ -247,7 +247,7 @@ class SearchMenu(panorama_panel.Applet):
             app_name = app_info.get_display_name()
             command = app_info.get_executable()
             app_button = MenuItemButton(app_name, app_info.get_description(), command)
-            app_button.command = command
+            app_button.execute = app_info.launch
             app_button.set_tooltip_text(app_name)
             app_label = Gtk.Label(label=app_name)
             app_label.set_ellipsize(Pango.EllipsizeMode.END)
