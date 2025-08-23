@@ -143,8 +143,8 @@ class MenuItemButton(Gtk.Button):
         self.desc = desc
         self.exe = exe
 
-class SoreausMenu(panorama_panel.Applet):
-    name = "Soreau's menu"
+class SearchMenu(panorama_panel.Applet):
+    name = "Searchable menu"
     description = "Flowbox app menu"
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
