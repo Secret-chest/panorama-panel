@@ -81,11 +81,6 @@ def add_icons_to_menu(popover: Gtk.PopoverMenu):
                 image: Gtk.Image = gutter_box.get_next_sibling()
                 label: Gtk.Label = image.get_next_sibling()
 
-                image.unparent()
-                gutter_box.unparent()
-                gutter_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-                gutter_box.insert_before(child, label)
-                gutter_box.append(image)
                 image.set_icon_size(Gtk.IconSize.LARGE)
                 image.set_margin_start(8)
                 image.set_margin_end(8)
@@ -232,8 +227,7 @@ class AppMenu(panorama_panel.Applet):
         self.button.set_direction(panorama_panel.POSITION_TO_ARROW[panorama_panel.OPPOSITE_POSITION[position]])
 
     def generate_app_menu(self, app_info_monitor=None):
-        self.menu = Gio.Menu()
-        self.popover.set_menu_model(self.menu)
+        self.menu.remove_all()
         self.apps_by_id = {}
 
         all_apps = Gio.AppInfo.get_all()
