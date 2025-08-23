@@ -232,7 +232,8 @@ class AppMenu(panorama_panel.Applet):
         self.button.set_direction(panorama_panel.POSITION_TO_ARROW[panorama_panel.OPPOSITE_POSITION[position]])
 
     def generate_app_menu(self, app_info_monitor=None):
-        self.menu.remove_all()
+        self.menu = Gio.Menu()
+        self.popover.set_menu_model(self.menu)
         self.apps_by_id = {}
 
         all_apps = Gio.AppInfo.get_all()
