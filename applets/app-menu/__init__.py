@@ -210,8 +210,7 @@ class AppMenu(panorama_panel.Applet):
     def show_options(self, _0=None, _1=None):
         ...
 
-    def shutdown(self):
-        app: Gtk.Application = self.get_root().get_application()
+    def shutdown(self, app: Gtk.Application):
         app.remove_action(self.trigger_name)
 
     def get_config(self):

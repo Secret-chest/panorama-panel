@@ -214,5 +214,5 @@ class NotifierApplet(panorama_panel.Applet):
             "icon_size": self.icon_size,
         }
 
-    def shutdown(self):
+    def shutdown(self, app):
         self.publishing.unpublish()

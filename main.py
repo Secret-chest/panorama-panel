@@ -694,7 +694,7 @@ class PanoramaPanel(Gtk.Application):
             for area in (panel.left_area, panel.centre_area, panel.right_area):
                 applet = area.get_first_child()
                 while applet is not None:
-                    applet.shutdown()
+                    applet.shutdown(self)
 
                     applet = applet.get_next_sibling()
         Gtk.Application.do_shutdown(self)
