@@ -758,16 +758,16 @@ class PanoramaPanel(Gtk.Application):
                 self.generate_panels()
             for panel in self.panels:
                 panel.wl_output_enter(output, output.name)
-                if output.name == panel.monitor_name:
-                    if self.manager:
-                        self.manager.destroy()
-                        self.wl_globals.remove(self.manager)
-                    self.manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
-                    self.manager.id = self.foreign_toplevel_manager_id
-                    self.wl_globals.append(self.manager)
-                    self.manager.dispatcher["toplevel"] = self.on_new_toplevel
-                    self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
-                    self.wl_display.roundtrip()
+            if output.name == "DP-1":
+                if self.manager:
+                    self.manager.destroy()
+                    self.wl_globals.remove(self.manager)
+                self.manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
+                self.manager.id = self.foreign_toplevel_manager_id
+                self.wl_globals.append(self.manager)
+                self.manager.dispatcher["toplevel"] = self.on_new_toplevel
+                self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
+                self.wl_display.roundtrip()
             self.got_output_name = True
             self.panels_generated = True
             print(f"Monitor {name} ({interface}) connected", file=sys.stderr)
