@@ -31,6 +31,16 @@ from itertools import accumulate, chain
 from pathlib import Path
 import ruamel.yaml as yaml
 from pywayland.client import Display, EventQueue
+from pywayland.protocol.wayland.wl_output import WlOutputProxy
+from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor, WlOutput, WlShm
+from pywayland.protocol.wlr_foreign_toplevel_management_unstable_v1 import (
+    ZwlrForeignToplevelManagerV1,
+    ZwlrForeignToplevelHandleV1
+)
+from pywayland.protocol.wlr_screencopy_unstable_v1 import (
+    ZwlrScreencopyManagerV1,
+    ZwlrScreencopyFrameV1
+)
 
 faulthandler.enable()
 
@@ -64,7 +74,6 @@ locale.setlocale(locale.LC_ALL)
 _ = locale.gettext
 
 import panorama_panel
-import wl4pgi
 
 import asyncio
 asyncio.set_event_loop_policy(GLibEventLoopPolicy())
@@ -353,7 +362,7 @@ POSITION_TO_LAYER_SHELL_EDGE = {
 
 
 class Panel(Gtk.Window):
-    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, autohide: bool = False, hide_time: int = 0, can_capture_keyboard: bool = False, monitor_index: int = 0):
+    def __init__(self, application: Gtk.Application, monitor: Gdk.Monitor, position: Gtk.PositionType = Gtk.PositionType.TOP, size: int = 40, autohide: bool = False, hide_time: int = 0, can_capture_keyboard: bool = False):
         super().__init__(application=application)
         self.drop_motion_controller = None
         self.motion_controller = None
@@ -543,6 +552,69 @@ class Panel(Gtk.Window):
             self.motion_controller.connect("leave", lambda *args: not self.open_popovers and GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_out))
             self.drop_motion_controller.connect("leave", lambda *args: not self.open_popovers and GLib.timeout_add(self.hide_time // (self.size - 1), self.slide_out))
 
+    def wl_output_enter(self, output, name):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.wl_output_enter(output, name)
+                applet = applet.get_next_sibling()
+
+    def wl_output_leave(self, output, name):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.wl_output_leave(output, name)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_new(self, manager, toplevel):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_new(manager, toplevel)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_output_enter(self, toplevel, output):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_output_enter(toplevel, output)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_output_leave(self, toplevel, output):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_output_leave(toplevel, output)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_app_id(self, toplevel, app_id):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_app_id(toplevel, app_id)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_title(self, toplevel, title):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_title(toplevel, title)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_state(self, toplevel, state):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_state(toplevel, state)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_closed(self, toplevel):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_closed(toplevel)
+                applet = applet.get_next_sibling()
+
 def get_all_subclasses(klass: type) -> list[type]:
     subclasses = []
     for subclass in klass.__subclasses__():
@@ -595,13 +667,20 @@ class PanoramaPanel(Gtk.Application):
                 application_id="com.roundabout_host.roundabout.PanoramaPanel",
                 flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE
         )
-        self.registry = None
         self.display = Gdk.Display.get_default()
         self.monitors = self.display.get_monitors()
         for monitor in self.monitors:
             monitor.output_proxy = None
         self.applets_by_name: dict[str, panorama_panel.Applet] = {}
         self.panels: list[Panel] = []
+        self.wl_globals = []
+        self.wl_display = None
+        self.compositor = None
+        self.seat = None
+        self.output = None
+        self.wl_shm = None
+        self.manager = None
+        self.screencopy_manager = None
         self.manager_window = None
         self.edit_mode = False
         self.drags = {}
@@ -617,38 +696,117 @@ class PanoramaPanel(Gtk.Application):
             _("NAME")
         )
 
-    def receive_output_name(self, output, name: str):
+    def on_new_toplevel(self, manager: ZwlrForeignToplevelManagerV1,
+                         handle: ZwlrForeignToplevelHandleV1):
+        print("on_new_toplevel")
+        for panel in self.panels:
+            panel.foreign_toplevel_new(manager, handle)
+        handle.dispatcher["title"] = self.on_title_changed
+        handle.dispatcher["app_id"] = self.on_app_id_changed
+        handle.dispatcher["output_enter"] = self.on_output_enter
+        handle.dispatcher["output_leave"] = self.on_output_leave
+        handle.dispatcher["state"] = self.on_state_changed
+        handle.dispatcher["closed"] = self.on_closed
+        self.wl_display.roundtrip()
+
+    def on_output_leave(self, handle, output):
+        for panel in self.panels:
+            panel.foreign_toplevel_output_leave(handle, output)
+
+    def on_output_enter(self, handle, output):
+        for panel in self.panels:
+            panel.foreign_toplevel_output_enter(handle, output)
+
+    def on_title_changed(self, handle, title):
+        for panel in self.panels:
+            panel.foreign_toplevel_title(handle, title)
+
+    def on_app_id_changed(self, handle, app_id):
+        for panel in self.panels:
+            panel.foreign_toplevel_app_id(handle, app_id)
+
+    def on_state_changed(self, handle, state):
+        for panel in self.panels:
+            panel.foreign_toplevel_state(handle, state)
+
+    def on_closed(self, handle):
+        for panel in self.panels:
+            panel.foreign_toplevel_closed(handle)
+
+    def receive_output_name(self, output: WlOutput, name: str):
         output.name = name
 
     def on_global(self, registry, name, interface, version):
-        if interface == "wl_output":
-            output = registry.bind(name, wl4pgi.wayland.WlOutput.interface_type, version)
+        if interface == "zwlr_foreign_toplevel_manager_v1":
+            print("Interface registered")
+            self.foreign_toplevel_manager_id = name
+            self.foreign_toplevel_version = version
+        elif interface == "wl_output":
+            output = registry.bind(name, WlOutput, version)
+            output.id = name
+            self.wl_globals.append(output)
             print(f"global {name} {interface} {version}")
             output.global_name = name
-            output.connect("name", self.receive_output_name)
+            output.dispatcher["name"] = self.receive_output_name
             output.name = None
-            while not output.name:
+            self.got_output_name = False
+            while not output.name or not self.foreign_toplevel_manager_id:
                 self.wl_display.dispatch(block=True)
-
-            if not output.name.startswith("live-preview"):
-                self.wl_output_ids.add(output.global_name)
+            print(output.name)
+            self.wl_output_ids.add(output.global_name)
+            if output.name == "DP-1":
                 self.generate_panels()
-
+            for panel in self.panels:
+                panel.wl_output_enter(output, output.name)
+                if output.name == panel.monitor_name:
+                    if self.manager:
+                        self.manager.destroy()
+                        self.wl_globals.remove(self.manager)
+                    self.manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
+                    self.manager.id = self.foreign_toplevel_manager_id
+                    self.wl_globals.append(self.manager)
+                    self.manager.dispatcher["toplevel"] = self.on_new_toplevel
+                    self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
+                    self.wl_display.roundtrip()
+            self.got_output_name = True
+            self.panels_generated = True
             print(f"Monitor {name} ({interface}) connected", file=sys.stderr)
+        elif interface == "wl_seat":
+            print("Seat found")
+            self.seat = registry.bind(name, WlSeat, version)
+            self.seat.id = name
+            self.wl_globals.append(self.seat)
+        elif interface == "wl_shm":
+            self.wl_shm = registry.bind(name, WlShm, version)
+            self.wl_shm.id = name
+            self.wl_globals.append(self.wl_shm)
+        elif interface == "wl_compositor":
+            self.compositor = registry.bind(name, WlCompositor, version)
+            self.compositor.id = name
+            self.wl_globals.append(self.compositor)
+        elif interface == "zwlr_screencopy_manager_v1":
+            self.screencopy_manager = registry.bind(name, ZwlrScreencopyManagerV1, version)
+            self.screencopy_manager.id = name
+            self.wl_globals.append(self.screencopy_manager)
 
     def on_global_remove(self, registry, name):
-        print("global removed")
         if name in self.wl_output_ids:
             print(f"Monitor {name} disconnected", file=sys.stderr)
-            self.generate_panels()
+            #self.generate_panels()
+            self.panels_generated = False
+            for g in self.wl_globals:
+                if g.id == name:
+                    for panel in self.panels:
+                        panel.wl_output_leave(g, g.name)
+                    break
             self.wl_output_ids.discard(name)
+        for g in self.wl_globals:
+            if g.id == name:
+                g.destroy()
+                self.wl_globals.remove(g)
+                break
 
     def generate_panels(self):
-        self.display = Gdk.Display.get_default()
-        self.monitors = self.display.get_monitors()
-        for monitor in self.monitors:
-            monitor.output_proxy = None
-
         print("Generating panels...", file=sys.stderr)
         self.exit_all_applets()
         for panel in self.panels:
@@ -663,19 +821,21 @@ class PanoramaPanel(Gtk.Application):
             yaml_file = yaml_loader.load(config_file)
             for panel_data in yaml_file["panels"]:
                 position = PANEL_POSITIONS[panel_data["position"]]
-                monitor_index = panel_data["monitor"]
-                if monitor_index >= len(self.monitors):
+                my_monitor = None
+                for monitor in self.display.get_monitors():
+                    if monitor.get_connector() == "DP-1":
+                        my_monitor = monitor
+                if not my_monitor:
                     continue
-                monitor = self.monitors[monitor_index]
                 size = panel_data["size"]
                 autohide = panel_data["autohide"]
                 hide_time = panel_data["hide_time"]
                 can_capture_keyboard = panel_data["can_capture_keyboard"]
 
-                panel = Panel(self, monitor, position, size, autohide, hide_time, can_capture_keyboard, monitor_index)
+                panel = Panel(self, monitor, position, size, autohide, hide_time, can_capture_keyboard)
                 self.panels.append(panel)
 
-                print(f"{size}px panel on {position} edge of monitor {monitor_index}, autohide is {autohide} ({hide_time}ms)")
+                print(f"{size}px panel on {position}, autohide is {autohide} ({hide_time}ms)")
 
                 for area_name, area in (("left", panel.left_area), ("centre", panel.centre_area), ("right", panel.right_area)):
                     applet_list = panel_data["applets"].get(area_name)
@@ -692,8 +852,8 @@ class PanoramaPanel(Gtk.Application):
 
                         area.append(applet_widget)
 
-                panel.realize()
                 panel.present()
+                panel.realize()
 
     def prepare(self):
         self.release()
@@ -717,15 +877,32 @@ class PanoramaPanel(Gtk.Application):
             self.applets_by_name[subclass.__name__] = subclass
 
         self.wl_display = Display()
-        self.wl_display._ptr = gtk.gdk_wayland_display_get_wl_display(
+        wl_display_ptr = gtk.gdk_wayland_display_get_wl_display(
                 ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(self.display.__gpointer__, None)))
+        self.wl_display._ptr = wl_display_ptr
 
         # Intentionally commented: the display is already connected by GTK
-        # self.display.connect()
+        # self.display.connect()        # Iterate through monitors and get their Wayland output (wl_output)
+        # This is a hack to ensure output_enter/leave is called for toplevels
+        #if self.my_output:
+        #    self.my_output.destroy()
+        #for monitor in self.monitors:
+        #    wl_output = gtk.gdk_wayland_monitor_get_wl_output(ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(monitor.__gpointer__, None)))
+        #    if wl_output:
+        #        print("Create proxy")
+        #        output_proxy = WlOutputProxy(wl_output, self.wl_display)
+        #        output_proxy.interface.registry[output_proxy._ptr] = output_proxy
+        # End hack
 
-        self.registry = wl4pgi.wayland.WlRegistry(self.wl_display.get_registry())
-        self.registry.connect("global", self.on_global)
-        self.registry.connect("global_remove", self.on_global_remove)
+        self.panels_generated = False
+        self.got_output_name = False
+        self.foreign_toplevel_manager_id = None
+        self.foreign_toplevel_version = None
+
+        self.registry = self.wl_display.get_registry()
+        self.registry.dispatcher["global"] = self.on_global
+        self.registry.dispatcher["global_remove"] = self.on_global_remove
+        self.wl_display.roundtrip()
 
         self.hold()
 

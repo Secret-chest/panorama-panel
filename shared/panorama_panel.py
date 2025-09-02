@@ -66,6 +66,33 @@ class Applet(Gtk.Box):
     def print_log(cls, *args, **kwargs):
         print(f"{cls.__name__}:", *args, **kwargs)
 
+    def wl_output_enter(self, output, name):
+        pass
+
+    def wl_output_leave(self, output, name):
+        pass
+
+    def foreign_toplevel_new(self, manager, toplevel):
+        pass
+
+    def foreign_toplevel_output_enter(self, toplevel, output):
+        pass
+
+    def foreign_toplevel_output_leave(self, toplevel, output):
+        pass
+
+    def foreign_toplevel_app_id(self, toplevel, app_id):
+        pass
+
+    def foreign_toplevel_title(self, toplevel, title):
+        pass
+
+    def foreign_toplevel_state(self, toplevel, state):
+        pass
+
+    def foreign_toplevel_closed(self, toplevel):
+        pass
+
 
 def track_popover(popover: Gtk.Popover):
     popover.connect("show", lambda *args: _popover_shown(popover))
