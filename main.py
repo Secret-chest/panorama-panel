@@ -747,18 +747,19 @@ class PanoramaPanel(Gtk.Application):
             self.wl_globals.append(output)
             print(f"global {name} {interface} {version}")
             output.global_name = name
-            output.dispatcher["name"] = self.receive_output_name
             output.name = None
-            self.got_output_name = False
-            while not output.name or not self.foreign_toplevel_manager_id:
+            output.dispatcher["name"] = self.receive_output_name
+            while not output.name or not self.foreign_toplevel_version:
                 self.wl_display.dispatch(block=True)
             print(output.name)
+            # This is a hack to ensure output_enter/leave is called for toplevels
             self.wl_output_ids.add(output.global_name)
-            if output.name == "DP-1":
+            if not output.name.startswith("live-preview"):
                 self.generate_panels()
             for panel in self.panels:
-                panel.wl_output_enter(output, output.name)
-            if output.name == "DP-1":
+                if output.name == panel.monitor_name or output.name.startswith("live-preview"):
+                    panel.wl_output_enter(output, output.name)
+            if not output.name.startswith("live-preview"):
                 if self.manager:
                     self.manager.destroy()
                     self.wl_globals.remove(self.manager)
@@ -768,7 +769,7 @@ class PanoramaPanel(Gtk.Application):
                 self.manager.dispatcher["toplevel"] = self.on_new_toplevel
                 self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
                 self.wl_display.roundtrip()
-            self.got_output_name = True
+            # End hack
             self.panels_generated = True
             print(f"Monitor {name} ({interface}) connected", file=sys.stderr)
         elif interface == "wl_seat":
@@ -793,12 +794,11 @@ class PanoramaPanel(Gtk.Application):
         if name in self.wl_output_ids:
             print(f"Monitor {name} disconnected", file=sys.stderr)
             #self.generate_panels()
-            self.panels_generated = False
-            for g in self.wl_globals:
-                if g.id == name:
-                    for panel in self.panels:
-                        panel.wl_output_leave(g, g.name)
-                    break
+            #for g in self.wl_globals:
+            #    if g.id == name:
+            #        for panel in self.panels:
+            #            panel.wl_output_leave(g, g.name)
+            #        break
             self.wl_output_ids.discard(name)
         for g in self.wl_globals:
             if g.id == name:
@@ -823,8 +823,9 @@ class PanoramaPanel(Gtk.Application):
                 position = PANEL_POSITIONS[panel_data["position"]]
                 my_monitor = None
                 for monitor in self.display.get_monitors():
-                    if monitor.get_connector() == "DP-1":
+                    if monitor.get_connector() == panel_data["monitor"]:
                         my_monitor = monitor
+                        break
                 if not my_monitor:
                     continue
                 size = panel_data["size"]
@@ -832,7 +833,7 @@ class PanoramaPanel(Gtk.Application):
                 hide_time = panel_data["hide_time"]
                 can_capture_keyboard = panel_data["can_capture_keyboard"]
 
-                panel = Panel(self, monitor, position, size, autohide, hide_time, can_capture_keyboard)
+                panel = Panel(self, my_monitor, position, size, autohide, hide_time, can_capture_keyboard)
                 self.panels.append(panel)
 
                 print(f"{size}px panel on {position}, autohide is {autohide} ({hide_time}ms)")
@@ -883,16 +884,6 @@ class PanoramaPanel(Gtk.Application):
 
         # Intentionally commented: the display is already connected by GTK
         # self.display.connect()        # Iterate through monitors and get their Wayland output (wl_output)
-        # This is a hack to ensure output_enter/leave is called for toplevels
-        #if self.my_output:
-        #    self.my_output.destroy()
-        #for monitor in self.monitors:
-        #    wl_output = gtk.gdk_wayland_monitor_get_wl_output(ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(monitor.__gpointer__, None)))
-        #    if wl_output:
-        #        print("Create proxy")
-        #        output_proxy = WlOutputProxy(wl_output, self.wl_display)
-        #        output_proxy.interface.registry[output_proxy._ptr] = output_proxy
-        # End hack
 
         self.panels_generated = False
         self.got_output_name = False

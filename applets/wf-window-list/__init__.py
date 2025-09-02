@@ -93,7 +93,7 @@ def get_widget_rect(widget: Gtk.Widget) -> tuple[int, int, int, int]:
 
     toplevel = widget.get_root()
     if not toplevel:
-        return None, None, width, height
+        return 0, 0, width, height
 
     x, y = widget.translate_coordinates(toplevel, 0, 0)
     x = int(x)
@@ -597,39 +597,49 @@ class WFWindowList(panorama_panel.Applet):
 
     def wl_output_enter(self, output, name):
         print("wl_output_enter")
-        if name == self.get_root().monitor_name and self.get_root().get_native().get_surface():
-            wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
-                    ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
-                        self.get_root().get_native().get_surface().__gpointer__, None)))
-            self.wl_surface = WlSurface()
-            self.wl_surface._ptr = wl_surface_ptr
+        self.set_live_preview_output(None)
+        if name == self.get_live_preview_output_name():
+            self.set_live_preview_output(output)
+            return
+        if name.startswith("live-preview"):
+            return
+        self.wl_surface = None
+        if name == self.get_root().monitor_name:
+            if self.get_root().get_native().get_surface():
+                wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                        ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                            self.get_root().get_native().get_surface().__gpointer__, None)))
+                self.wl_surface = WlSurface()
+                self.wl_surface._ptr = wl_surface_ptr
             self.my_output = output
+        else:
             toplevel_buttons = self.toplevel_buttons.copy()
             for handle in toplevel_buttons:
-                self.foreign_toplevel_closed(handle)
-        if name != self.get_live_preview_output_name():
-            return
-        self.set_live_preview_output(output)
+                button = self.toplevel_buttons[handle]
+                if output != button.output:
+                    self.foreign_toplevel_closed(handle)
 
     def wl_output_leave(self, output, name):
         print("wl_output_leave")
-        if self.my_output == output:
-            self.my_output = None
-            toplevel_buttons = self.toplevel_buttons.copy()
-            for handle in toplevel_buttons:
-                self.foreign_toplevel_closed(handle)
         if self.get_live_preview_output() == output:
             self.set_live_preview_output(None)
+            return
+        if name.startswith("live-preview"):
+            return
+        toplevel_buttons = self.toplevel_buttons.copy()
+        for handle in toplevel_buttons:
+            self.foreign_toplevel_closed(handle)
+        if self.my_output == output:
+            self.my_output = None
 
     def foreign_toplevel_output_enter(self, handle, output):
         print("foreign_toplevel_output_enter")
-        button = WindowButton(handle, handle.title, self)
-        button.icon.set_pixel_size(self.icon_size)
-        button.output = None
 
-        if self.show_only_this_output and output != self.my_output:
+        if self.show_only_this_output and output.name != self.get_root().monitor_name:
             return
 
+        button = WindowButton(handle, handle.title, self)
+        button.icon.set_pixel_size(self.icon_size)
         button.output = output
         self.set_title(button, handle.title)
         button.set_group(self.initial_button)
@@ -662,9 +672,11 @@ class WFWindowList(panorama_panel.Applet):
 
     def set_all_rectangles(self):
         child = self.get_first_child()
-        while child is not None:
+        while child is not None and self.wl_surface:
             if isinstance(child, WindowButton):
-                child.window_id.set_rectangle(self.wl_surface, *get_widget_rect(child))
+                x, y, w, h = get_widget_rect(child)
+                if w > 0 and h > 0:
+                    child.window_id.set_rectangle(self.wl_surface, x, y, w, h)
 
             child = child.get_next_sibling()
 
