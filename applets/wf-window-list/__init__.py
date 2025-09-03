@@ -247,14 +247,14 @@ class WindowButton(Gtk.ToggleButton):
 
     def query_tooltip(self, widget, x, y, keyboard_mode, tooltip):
         tooltip.set_custom(self.custom_tooltip_content)
-        return True
+        return self.window_list.get_live_preview_output() is not None
 
     def on_button_enter(self, button, x, y):
         print("on_button_enter")
         if self.popover_open:
             return
         view_id = self.wf_ipc_id
-        self.window_list.set_live_preview_output_name("live-preview-" + str(view_id))
+        #self.window_list.set_live_preview_output_name("live-preview-" + str(view_id))
         message = self.window_list.get_msg_template("live_previews/request_stream")
         message["data"]["id"] = view_id
         self.wf_sock.send_json(message)
@@ -265,7 +265,8 @@ class WindowButton(Gtk.ToggleButton):
             return
         message = self.window_list.get_msg_template("live_previews/release_output")
         self.wf_sock.send_json(message)
-        self.window_list.set_live_preview_output_name(None)
+        self.window_list.set_live_preview_output(None)
+        #self.window_list.set_live_preview_output_name(None)
 
     def show_menu(self, gesture, n_presses, x, y):
         print("show_menu")
@@ -600,16 +601,16 @@ class WFWindowList(panorama_panel.Applet):
     def get_live_preview_output(self):
         return self.output
 
-    def set_live_preview_output_name(self, name):
-        self.live_preview_output_name = name
-
-    def get_live_preview_output_name(self):
-        return self.live_preview_output_name
+    #def set_live_preview_output_name(self, name):
+    #    self.live_preview_output_name = name
+	#
+    #def get_live_preview_output_name(self):
+    #    return self.live_preview_output_name
 
     def wl_output_enter(self, output, name):
         print("wl_output_enter")
         self.set_live_preview_output(None)
-        if name == self.get_live_preview_output_name():
+        if name.startswith("live-preview"):
             self.set_live_preview_output(output)
             return
         if name.startswith("live-preview"):
