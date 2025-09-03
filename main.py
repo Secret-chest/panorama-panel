@@ -755,10 +755,9 @@ class PanoramaPanel(Gtk.Application):
             # This is a hack to ensure output_enter/leave is called for toplevels
             self.wl_output_ids.add(output.global_name)
             if not output.name.startswith("live-preview"):
-                self.generate_panels()
+                self.generate_panels(output.name)
             for panel in self.panels:
-                if output.name == panel.monitor_name or output.name.startswith("live-preview"):
-                    panel.wl_output_enter(output, output.name)
+                panel.wl_output_enter(output, output.name)
             if not output.name.startswith("live-preview"):
                 if self.manager:
                     self.manager.destroy()
@@ -806,20 +805,24 @@ class PanoramaPanel(Gtk.Application):
                 self.wl_globals.remove(g)
                 break
 
-    def generate_panels(self):
+    def generate_panels(self, output_name):
         print("Generating panels...", file=sys.stderr)
         self.exit_all_applets()
-        for panel in self.panels:
-            panel.destroy()
 
         for i, monitor in enumerate(self.monitors):
             geometry = monitor.get_geometry()
             print(f"Monitor {i}: {geometry.width}x{geometry.height} at {geometry.x},{geometry.y}")
 
+        for panel in self.panels:
+            if panel.monitor_name == output_name:
+                panel.destroy()
         with open(get_config_file(), "r") as config_file:
             yaml_loader = yaml.YAML(typ="rt")
             yaml_file = yaml_loader.load(config_file)
             for panel_data in yaml_file["panels"]:
+                print(f"comparing {panel_data["monitor"]} =? {output_name}")
+                if panel_data["monitor"] != output_name:
+                    continue
                 position = PANEL_POSITIONS[panel_data["position"]]
                 my_monitor = None
                 for monitor in self.display.get_monitors():
@@ -855,6 +858,7 @@ class PanoramaPanel(Gtk.Application):
 
                 panel.present()
                 panel.realize()
+                panel.monitor_name = my_monitor.get_connector()
 
     def prepare(self):
         self.release()

@@ -351,8 +351,6 @@ class TooltipMedia(Gtk.Picture):
         self.size = 0
 
         self.add_tick_callback(self.on_tick)
-        self.request_next_frame()
-
 
     def frame_handle_buffer(self, frame, pixel_format, width, height, stride):
         size = width * height * int(stride / width)
@@ -603,8 +601,8 @@ class WFWindowList(panorama_panel.Applet):
             return
         if name.startswith("live-preview"):
             return
-        self.wl_surface = None
-        if name == self.get_root().monitor_name:
+        if not self.my_output and name == self.get_root().monitor_name:
+            self.wl_surface = None
             if self.get_root().get_native().get_surface():
                 wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
                         ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
