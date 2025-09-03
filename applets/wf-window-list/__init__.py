@@ -633,7 +633,7 @@ class WFWindowList(panorama_panel.Applet):
     def foreign_toplevel_output_enter(self, handle, output):
         print("foreign_toplevel_output_enter")
 
-        if self.show_only_this_output and output.name != self.get_root().monitor_name:
+        if self.show_only_this_output and (not hasattr(output, "name") or output.name != self.get_root().monitor_name):
             return
 
         button = WindowButton(handle, handle.title, self)

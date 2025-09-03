@@ -683,6 +683,7 @@ class PanoramaPanel(Gtk.Application):
         self.screencopy_manager = None
         self.manager_window = None
         self.edit_mode = False
+        self.output_proxies = []
         self.drags = {}
         self.wl_output_ids = set()
         self.started = False
@@ -735,6 +736,15 @@ class PanoramaPanel(Gtk.Application):
 
     def receive_output_name(self, output: WlOutput, name: str):
         output.name = name
+
+    def idle_proxy_cover(self, output_name):
+        for monitor in self.display.get_monitors():
+            wl_output = gtk.gdk_wayland_monitor_get_wl_output(ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(monitor.__gpointer__, None)))
+            if wl_output:
+                print("Create proxy")
+                output_proxy = WlOutputProxy(wl_output, self.wl_display)
+                output_proxy.interface.registry[output_proxy._ptr] = output_proxy
+                self.output_proxies.append(output_proxy)
 
     def on_global(self, registry, name, interface, version):
         if interface == "zwlr_foreign_toplevel_manager_v1":
@@ -831,6 +841,7 @@ class PanoramaPanel(Gtk.Application):
                         break
                 if not my_monitor:
                     continue
+                self.idle_proxy_cover(my_monitor.get_connector())
                 size = panel_data["size"]
                 autohide = panel_data["autohide"]
                 hide_time = panel_data["hide_time"]
@@ -894,6 +905,7 @@ class PanoramaPanel(Gtk.Application):
         self.foreign_toplevel_manager_id = None
         self.foreign_toplevel_version = None
 
+        self.idle_proxy_cover(None)
         self.registry = self.wl_display.get_registry()
         self.registry.dispatcher["global"] = self.on_global
         self.registry.dispatcher["global_remove"] = self.on_global_remove
