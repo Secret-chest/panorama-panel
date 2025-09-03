@@ -712,6 +712,13 @@ class WFWindowList(panorama_panel.Applet):
 
         self.set_all_rectangles()
 
+    def foreign_toplevel_refresh(self):
+        for button in self.toplevel_buttons.values():
+            self.remove(button)
+
+        self.toplevel_buttons.clear()
+        self.toplevel_buttons_by_wf_id.clear()
+
     def set_app_id(self, button, app_id):
         button.app_id = app_id
         button.set_icon_from_app_id(app_id)

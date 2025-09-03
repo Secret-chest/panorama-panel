@@ -615,6 +615,14 @@ class Panel(Gtk.Window):
                 applet.foreign_toplevel_closed(toplevel)
                 applet = applet.get_next_sibling()
 
+    def foreign_toplevel_refresh(self):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_refresh()
+                applet = applet.get_next_sibling()
+
+
 def get_all_subclasses(klass: type) -> list[type]:
     subclasses = []
     for subclass in klass.__subclasses__():
@@ -773,6 +781,8 @@ class PanoramaPanel(Gtk.Application):
             if not output.name.startswith("live-preview"):
                 if self.manager:
                     self.manager.destroy()
+                    for panel in self.panels:
+                        panel.foreign_toplevel_refresh()
                     self.wl_globals.remove(self.manager)
                 self.manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
                 self.manager.id = self.foreign_toplevel_manager_id
