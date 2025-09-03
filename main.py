@@ -758,8 +758,9 @@ class PanoramaPanel(Gtk.Application):
             output.global_name = name
             output.name = None
             output.dispatcher["name"] = self.receive_output_name
-            while not output.name or not self.foreign_toplevel_version:
+            while not self.foreign_toplevel_version:
                 self.wl_display.dispatch(block=True)
+            self.wl_display.roundtrip()
             print(output.name)
             self.wl_output_ids.add(output.global_name)
             if not output.name.startswith("live-preview"):
