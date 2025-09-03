@@ -246,8 +246,10 @@ class WindowButton(Gtk.ToggleButton):
         self.add_controller(motion_controller)
 
     def query_tooltip(self, widget, x, y, keyboard_mode, tooltip):
+        if self.window_list.get_live_preview_output() is None:
+            return False
         tooltip.set_custom(self.custom_tooltip_content)
-        return self.window_list.get_live_preview_output() is not None
+        return True
 
     def on_button_enter(self, button, x, y):
         print("on_button_enter")
