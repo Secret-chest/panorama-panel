@@ -739,7 +739,11 @@ class PanoramaPanel(Gtk.Application):
     def idle_proxy_cover(self, output_name):
         for monitor in self.display.get_monitors():
             wl_output = gtk.gdk_wayland_monitor_get_wl_output(ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(monitor.__gpointer__, None)))
-            if wl_output:
+            found = False
+            for proxy in self.output_proxies:
+                if proxy._ptr == wl_output:
+                    found = True
+            if wl_output and not found:
                 print("Create proxy")
                 output_proxy = WlOutputProxy(wl_output, self.wl_display)
                 output_proxy.interface.registry[output_proxy._ptr] = output_proxy
