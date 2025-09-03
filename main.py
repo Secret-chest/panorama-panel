@@ -841,7 +841,7 @@ class PanoramaPanel(Gtk.Application):
                         break
                 if not my_monitor:
                     continue
-                self.idle_proxy_cover(my_monitor.get_connector())
+                GLib.idle_add(self.idle_proxy_cover, my_monitor.get_connector())
                 size = panel_data["size"]
                 autohide = panel_data["autohide"]
                 hide_time = panel_data["hide_time"]
