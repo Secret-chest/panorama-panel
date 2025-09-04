@@ -694,6 +694,15 @@ class PanoramaPanel(Gtk.Application):
             _("NAME")
         )
 
+    def destroy_foreign_toplevel_manager(self):
+        self.foreign_toplevel_manager.destroy()
+        self.wl_globals.remove(self.foreign_toplevel_manager)
+        self.foreign_toplevel_manager = None
+
+    def on_foreign_toplevel_manager_finish(self, manager: ZwlrForeignToplevelManagerV1):
+        if self.foreign_toplevel_manager:
+            self.destroy_foreign_toplevel_manager()
+
     def on_new_toplevel(self, manager: ZwlrForeignToplevelManagerV1,
                          handle: ZwlrForeignToplevelHandleV1):
         for panel in self.panels:
@@ -771,14 +780,16 @@ class PanoramaPanel(Gtk.Application):
                 panel.wl_output_enter(output, output.name)
             if not output.name.startswith("live-preview"):
                 if self.foreign_toplevel_manager:
-                    self.foreign_toplevel_manager.destroy()
-                    self.wl_globals.remove(self.foreign_toplevel_manager)
+                    self.foreign_toplevel_manager.stop()
+                    self.wl_display.roundtrip()
+                    if self.foreign_toplevel_manager:
+                        self.destroy_foreign_toplevel_manager()
                     self.foreign_toplevel_refresh()
                 self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
                 self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
                 self.wl_globals.append(self.foreign_toplevel_manager)
                 self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
-                self.foreign_toplevel_manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
+                self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
                 self.wl_display.roundtrip()
             self.panels_generated = True
             print(f"Monitor {output.name} ({interface}) connected", file=sys.stderr)
