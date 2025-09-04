@@ -559,13 +559,6 @@ class Panel(Gtk.Window):
                 applet.wl_output_enter(output, name)
                 applet = applet.get_next_sibling()
 
-    def wl_output_leave(self, output, name):
-        for area in (self.left_area, self.centre_area, self.right_area):
-            applet = area.get_first_child()
-            while applet:
-                applet.wl_output_leave(output, name)
-                applet = applet.get_next_sibling()
-
     def foreign_toplevel_new(self, manager, toplevel):
         for area in (self.left_area, self.centre_area, self.right_area):
             applet = area.get_first_child()
@@ -578,6 +571,13 @@ class Panel(Gtk.Window):
             applet = area.get_first_child()
             while applet:
                 applet.foreign_toplevel_output_enter(toplevel, output)
+                applet = applet.get_next_sibling()
+
+    def foreign_toplevel_output_leave(self, toplevel, output):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet:
+                applet.foreign_toplevel_output_leave(toplevel, output)
                 applet = applet.get_next_sibling()
 
     def foreign_toplevel_app_id(self, toplevel, app_id):
