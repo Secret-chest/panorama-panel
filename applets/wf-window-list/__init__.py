@@ -134,9 +134,10 @@ class WindowButtonOptions:
         self.max_width = max_width
 
 class WindowButtonLayoutManager(Gtk.LayoutManager):
-    def __init__(self, options: WindowButtonOptions, **kwargs):
+    def __init__(self, options: WindowButtonOptions, button: Gtk.ToggleButton, **kwargs):
         super().__init__(**kwargs)
         self.options = options
+        self.button = button
 
     def do_measure(self, widget, orientation, for_size):
         child = widget.get_first_child()
@@ -162,7 +163,11 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
         alloc.width = alloc_width
         alloc.height = height
         child.allocate(alloc.width, alloc.height, baseline)
-
+        if alloc.width > 0 and alloc.height > 0 and self.button.window_list.wl_surface:
+            x, y = widget.translate_coordinates(self.button.get_root(), 0, 0)
+            x = int(x)
+            y = int(y)
+            self.button.window_id.set_rectangle(self.button.window_list.wl_surface, x, y, alloc.width, alloc.height)
 
 class WindowButton(Gtk.ToggleButton):
     def __init__(self, window_id, window_title, window_list, **kwargs):
@@ -252,31 +257,26 @@ class WindowButton(Gtk.ToggleButton):
         return True
 
     def on_button_enter(self, button, x, y):
-        print("on_button_enter")
         if self.popover_open:
             return
         view_id = self.wf_ipc_id
-        #self.window_list.set_live_preview_output_name("live-preview-" + str(view_id))
         message = self.window_list.get_msg_template("live_previews/request_stream")
         message["data"]["id"] = view_id
         self.wf_sock.send_json(message)
 
     def on_button_leave(self, button):
-        print("on_button_leave")
         if self.popover_open:
             return
         message = self.window_list.get_msg_template("live_previews/release_output")
         self.wf_sock.send_json(message)
         self.window_list.set_live_preview_output(None)
-        #self.window_list.set_live_preview_output_name(None)
 
     def show_menu(self, gesture, n_presses, x, y):
-        print("show_menu")
+        self.on_button_leave(None)
         self.popover_open = True
         self.popover_menu.popup()
 
     def hide_menu(self, popover):
-        print("hide_menu")
         self.popover_open = False
         self.popover_menu.popdown()
 
@@ -436,7 +436,7 @@ class WFWindowList(panorama_panel.Applet):
         self.my_output = None
         self.wl_surface = None
         self.compositor = None
-        self.seat = None
+        self.wl_seat = None
         self.output = None
         self.wl_shm = None
         #self.manager = None
@@ -580,22 +580,18 @@ class WFWindowList(panorama_panel.Applet):
                     self.remove(button)
 
     def get_wl_resources(self, widget):
+        if self.wf_socket is not None:
+            self.filter_to_wf_workspace()
 
         if self.wl_shm:
             return
 
         self.my_output = None
-        #self.wl_surface = self.get_root().get_application().wl_surface
-        self.compositor = self.get_root().get_application().compositor
-        self.seat = self.get_root().get_application().seat
+        self.wl_seat = self.get_root().get_application().wl_seat
         self.output = None
         self.wl_shm = self.get_root().get_application().wl_shm
-        #self.manager = self.get_root().get_application().manager
         self.screencopy_manager = self.get_root().get_application().screencopy_manager
         self.live_preview_output_name = None
-
-        if self.wf_socket is not None:
-            self.filter_to_wf_workspace()
 
     def set_live_preview_output(self, output):
         self.output = output
@@ -603,14 +599,7 @@ class WFWindowList(panorama_panel.Applet):
     def get_live_preview_output(self):
         return self.output
 
-    #def set_live_preview_output_name(self, name):
-    #    self.live_preview_output_name = name
-	#
-    #def get_live_preview_output_name(self):
-    #    return self.live_preview_output_name
-
     def wl_output_enter(self, output, name):
-        print("wl_output_enter")
         self.set_live_preview_output(None)
         if name.startswith("live-preview"):
             self.set_live_preview_output(output)
@@ -633,19 +622,7 @@ class WFWindowList(panorama_panel.Applet):
                 if output != button.output:
                     self.foreign_toplevel_closed(handle)
 
-    def wl_output_leave(self, output, name):
-        print("wl_output_leave")
-        if self.get_live_preview_output() == output:
-            self.set_live_preview_output(None)
-            return
-        if name.startswith("live-preview"):
-            return
-        toplevel_buttons = self.toplevel_buttons.copy()
-        for handle in toplevel_buttons:
-            self.foreign_toplevel_closed(handle)
-
     def foreign_toplevel_output_enter(self, handle, output):
-        print("foreign_toplevel_output_enter")
 
         if self.show_only_this_output and (not hasattr(output, "name") or output.name != self.get_root().monitor_name):
             return
@@ -655,15 +632,13 @@ class WFWindowList(panorama_panel.Applet):
         button.output = output
         self.set_title(button, handle.title)
         button.set_group(self.initial_button)
-        button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options))
+        button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
         button.connect("clicked", self.on_button_click)
         self.set_app_id(button, handle.app_id)
         self.toplevel_buttons[handle] = button
         self.append(button)
-        self.set_all_rectangles()
 
     def foreign_toplevel_output_leave(self, handle, output):
-        print("foreign_toplevel_output_leave")
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             if button.get_parent() == self:
@@ -696,12 +671,12 @@ class WFWindowList(panorama_panel.Applet):
         # Set a rectangle for animation
         button.window_id.set_rectangle(self.wl_surface, *get_widget_rect(button))
         if button.window_state.minimised:
-            button.window_id.activate(self.seat)
+            button.window_id.activate(self.wl_seat)
         else:
             if button.window_state.focused:
                 button.window_id.set_minimized()
             else:
-                button.window_id.activate(self.seat)
+                button.window_id.activate(self.wl_seat)
 
     def foreign_toplevel_state(self, handle, states):
         if handle in self.toplevel_buttons:
@@ -712,8 +687,6 @@ class WFWindowList(panorama_panel.Applet):
                 button.set_active(True)
             else:
                 self.initial_button.set_active(True)
-
-        self.set_all_rectangles()
 
     def foreign_toplevel_refresh(self):
         for button in self.toplevel_buttons.values():
@@ -812,9 +785,6 @@ class WFWindowList(panorama_panel.Applet):
             "show_only_this_wf_workspace": self.show_only_this_wf_workspace,
             "show_only_this_output": self.show_only_this_output,
         }
-
-    def output_changed(self):
-        self.get_wl_resources()
 
     def make_draggable(self):
         for button in self.toplevel_buttons.values():

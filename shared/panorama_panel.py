@@ -78,9 +78,6 @@ class Applet(Gtk.Box):
     def foreign_toplevel_output_enter(self, toplevel, output):
         pass
 
-    def foreign_toplevel_output_leave(self, toplevel, output):
-        pass
-
     def foreign_toplevel_app_id(self, toplevel, app_id):
         pass
 
