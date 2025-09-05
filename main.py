@@ -791,7 +791,6 @@ class PanoramaPanel(Gtk.Application):
                 self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
                 self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
                 self.wl_display.roundtrip()
-            self.panels_generated = True
             print(f"Monitor {output.name} ({interface}) connected", file=sys.stderr)
         elif interface == "wl_seat":
             self.wl_seat = registry.bind(name, WlSeat, version)
@@ -892,8 +891,6 @@ class PanoramaPanel(Gtk.Application):
                 ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(self.display.__gpointer__, None)))
         self.wl_display._ptr = wl_display_ptr
 
-        self.panels_generated = False
-        self.got_output_name = False
         self.foreign_toplevel_manager_id = None
         self.foreign_toplevel_version = None
 
