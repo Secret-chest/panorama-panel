@@ -784,7 +784,7 @@ class PanoramaPanel(Gtk.Application):
                     self.wl_display.roundtrip()
                     if self.foreign_toplevel_manager:
                         self.destroy_foreign_toplevel_manager()
-                    self.foreign_toplevel_refresh()
+                self.foreign_toplevel_refresh()
                 self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
                 self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
                 self.wl_globals.append(self.foreign_toplevel_manager)
