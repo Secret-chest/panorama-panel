@@ -26,7 +26,7 @@ import typing
 from pathlib import Path
 from pywayland.utils import AnonymousFile
 from pywayland.client import Display, EventQueue
-from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor, WlOutput, WlBuffer, WlShm, WlShmPool
+from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor, WlOutput, WlBuffer, WlShmPool
 from pywayland.protocol.wayland.wl_output import WlOutputProxy
 from pywayland.protocol.wlr_foreign_toplevel_management_unstable_v1 import (
     ZwlrForeignToplevelManagerV1,
@@ -36,7 +36,7 @@ from pywayland.protocol.wlr_screencopy_unstable_v1 import (
     ZwlrScreencopyManagerV1,
     ZwlrScreencopyFrameV1
 )
-from OpenGL import GL
+
 import panorama_panel
 
 import gi
@@ -93,7 +93,7 @@ def get_widget_rect(widget: Gtk.Widget) -> tuple[int, int, int, int]:
 
     toplevel = widget.get_root()
     if not toplevel:
-        return None, None, width, height
+        return 0, 0, width, height
 
     x, y = widget.translate_coordinates(toplevel, 0, 0)
     x = int(x)
@@ -134,9 +134,10 @@ class WindowButtonOptions:
         self.max_width = max_width
 
 class WindowButtonLayoutManager(Gtk.LayoutManager):
-    def __init__(self, options: WindowButtonOptions, **kwargs):
+    def __init__(self, options: WindowButtonOptions, button: Gtk.ToggleButton, **kwargs):
         super().__init__(**kwargs)
         self.options = options
+        self.button = button
 
     def do_measure(self, widget, orientation, for_size):
         child = widget.get_first_child()
@@ -162,7 +163,11 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
         alloc.width = alloc_width
         alloc.height = height
         child.allocate(alloc.width, alloc.height, baseline)
-
+        if alloc.width > 0 and alloc.height > 0 and self.button.window_list.wl_surface:
+            x, y = widget.translate_coordinates(self.button.get_root(), 0, 0)
+            x = int(x)
+            y = int(y)
+            self.button.window_id.set_rectangle(self.button.window_list.wl_surface, x, y, alloc.width, alloc.height)
 
 class WindowButton(Gtk.ToggleButton):
     def __init__(self, window_id, window_title, window_list, **kwargs):
@@ -172,6 +177,7 @@ class WindowButton(Gtk.ToggleButton):
         self.wf_sock = window_list.wf_socket
         self.window_list = window_list
         self.wf_ipc_id: typing.Optional[int] = None
+        self.popover_open = False
         self.set_has_frame(False)
         self.label = Gtk.Label()
         self.icon = Gtk.Image.new_from_icon_name("application-x-executable")
@@ -207,6 +213,7 @@ class WindowButton(Gtk.ToggleButton):
         self.popover_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
         self.popover_menu.set_has_arrow(False)
         self.popover_menu.set_halign(Gtk.Align.END)
+        self.popover_menu.connect("closed", self.hide_menu)
 
         self.right_click_controller = Gtk.GestureClick(button=3)
         self.right_click_controller.connect("pressed", self.show_menu)
@@ -244,27 +251,34 @@ class WindowButton(Gtk.ToggleButton):
         self.add_controller(motion_controller)
 
     def query_tooltip(self, widget, x, y, keyboard_mode, tooltip):
+        if self.window_list.get_live_preview_output() is None:
+            return False
         tooltip.set_custom(self.custom_tooltip_content)
         return True
 
     def on_button_enter(self, button, x, y):
+        if self.popover_open:
+            return
         view_id = self.wf_ipc_id
-        self.window_list.set_live_preview_output_name("live-preview-" + str(view_id))
         message = self.window_list.get_msg_template("live_previews/request_stream")
         message["data"]["id"] = view_id
         self.wf_sock.send_json(message)
 
     def on_button_leave(self, button):
+        if self.popover_open:
+            return
         message = self.window_list.get_msg_template("live_previews/release_output")
         self.wf_sock.send_json(message)
+        self.window_list.set_live_preview_output(None)
 
     def show_menu(self, gesture, n_presses, x, y):
-        rect = Gdk.Rectangle()
-        rect.x = int(x)
-        rect.y = int(y)
-        rect.width = 1
-        rect.height = 1
+        self.on_button_leave(None)
+        self.popover_open = True
         self.popover_menu.popup()
+
+    def hide_menu(self, popover):
+        self.popover_open = False
+        self.popover_menu.popdown()
 
     def close_associated(self, *args):
         self.window_id.close()
@@ -351,8 +365,6 @@ class TooltipMedia(Gtk.Picture):
         self.size = 0
 
         self.add_tick_callback(self.on_tick)
-        self.request_next_frame()
-
 
     def frame_handle_buffer(self, frame, pixel_format, width, height, stride):
         size = width * height * int(stride / width)
@@ -421,12 +433,15 @@ class WFWindowList(panorama_panel.Applet):
         # selected when no window is focused
         self.initial_button = Gtk.ToggleButton()
 
-        self.display = None
         self.my_output = None
-        self.wl_surface_ptr = None
-        self.registry = None
+        self.wl_surface = None
         self.compositor = None
-        self.seat = None
+        self.wl_seat = None
+        self.output = None
+        self.wl_shm = None
+        #self.manager = None
+        self.screencopy_manager = None
+        self.live_preview_output_name = None
 
         self.context_menu = self.make_context_menu()
         panorama_panel.track_popover(self.context_menu)
@@ -547,6 +562,8 @@ class WFWindowList(panorama_panel.Applet):
             return
 
         output = self.get_wf_output_by_name(self.get_root().monitor_name)
+        if not output:
+            return
         for wf_id, button in self.toplevel_buttons_by_wf_id.items():
             view = self.wf_socket.get_view(wf_id)
             mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
@@ -563,61 +580,18 @@ class WFWindowList(panorama_panel.Applet):
                     self.remove(button)
 
     def get_wl_resources(self, widget):
-        ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
-        ctypes.pythonapi.PyCapsule_GetPointer.argtypes = (ctypes.py_object,)
-
-        self.display = Display()
-        wl_display_ptr = gtk.gdk_wayland_display_get_wl_display(
-                ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(self.get_root().get_native().get_display().__gpointer__, None)))
-        self.display._ptr = wl_display_ptr
-        self.event_queue = EventQueue(self.display)
-
-        # Intentionally commented: the display is already connected by GTK
-        # self.display.connect()
-
-        my_monitor = Gtk4LayerShell.get_monitor(self.get_root())
-
-        # Iterate through monitors and get their Wayland output (wl_output)
-        # This is a hack to ensure output_enter/leave is called for toplevels
-        for monitor in self.get_root().get_application().monitors:
-            wl_output = gtk.gdk_wayland_monitor_get_wl_output(ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(monitor.__gpointer__, None)))
-            if wl_output and not monitor.output_proxy:
-                print("Create proxy")
-                output_proxy = WlOutputProxy(wl_output, self.display)
-                output_proxy.interface.registry[output_proxy._ptr] = output_proxy
-                monitor.output_proxy = output_proxy
-
-            if monitor == my_monitor:
-                self.my_output = monitor.output_proxy
-        # End hack
-
-        self.output = None
-        self.wl_shm = None
-        self.manager = None
-        self.screencopy_manager = None
-        self.live_preview_output_name = None
-        self.registry = self.display.get_registry()
-        self.registry.dispatcher["global"] = self.on_global
-        self.display.roundtrip()
-        if self.manager is None:
-            print("Could not load wf-window-list. Is foreign-toplevel protocol advertised by the compositor?")
-            print("(Wayfire requires enabling foreign-toplevel plugin)")
-            return
-        if self.screencopy_manager is None:
-            print("Protocol zwlr_screencopy_manager_v1 not found, live (minimized) window previews will not work!")
-        self.manager.dispatcher["toplevel"] = self.on_new_toplevel
-        self.manager.dispatcher["finished"] = lambda *a: print("Toplevel manager finished")
-        self.display.roundtrip()
-        fd = self.display.get_fd()
-        GLib.io_add_watch(fd, GLib.IO_IN, self.on_display_event)
-
         if self.wf_socket is not None:
             self.filter_to_wf_workspace()
 
-    def on_display_event(self, source, condition):
-        if condition & GLib.IO_IN:
-            self.display.dispatch(queue=self.event_queue)
-        return True
+        if self.wl_shm:
+            return
+
+        self.my_output = None
+        self.wl_seat = self.get_root().get_application().wl_seat
+        self.output = None
+        self.wl_shm = self.get_root().get_application().wl_shm
+        self.screencopy_manager = self.get_root().get_application().screencopy_manager
+        self.live_preview_output_name = None
 
     def set_live_preview_output(self, output):
         self.output = output
@@ -625,72 +599,59 @@ class WFWindowList(panorama_panel.Applet):
     def get_live_preview_output(self):
         return self.output
 
-    def set_live_preview_output_name(self, name):
-        self.live_preview_output_name = name
-
-    def get_live_preview_output_name(self):
-        return self.live_preview_output_name
-
-    def wl_output_handle_name(self, output, name):
-        if name != self.get_live_preview_output_name():
-            output.release()
-            output.destroy()
+    def wl_output_enter(self, output, name):
+        self.set_live_preview_output(None)
+        if name.startswith("live-preview"):
+            self.set_live_preview_output(output)
             return
-        self.set_live_preview_output(output)
+        if name.startswith("live-preview"):
+            return
+        if not self.my_output and name == self.get_root().monitor_name:
+            self.wl_surface = None
+            if self.get_root().get_native().get_surface():
+                wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                        ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                            self.get_root().get_native().get_surface().__gpointer__, None)))
+                self.wl_surface = WlSurface()
+                self.wl_surface._ptr = wl_surface_ptr
+            self.my_output = output
+        else:
+            toplevel_buttons = self.toplevel_buttons.copy()
+            for handle in toplevel_buttons:
+                button = self.toplevel_buttons[handle]
+                if output != button.output:
+                    self.foreign_toplevel_closed(handle)
 
-    def on_global(self, registry, name, interface, version):
-        if interface == "zwlr_foreign_toplevel_manager_v1":
-            self.print_log("Interface registered")
-            self.manager = registry.bind(name, ZwlrForeignToplevelManagerV1, version)
-        elif interface == "wl_output":
-            if self.live_preview_output_name is None:
-                return
-            wl_output = registry.bind(name, WlOutput, version)
-            wl_output.dispatcher["name"] = self.wl_output_handle_name
-        elif interface == "wl_seat":
-            self.print_log("Seat found")
-            self.seat = registry.bind(name, WlSeat, version)
-        elif interface == "wl_shm":
-            self.wl_shm = registry.bind(name, WlShm, version)
-        elif interface == "wl_compositor":
-            self.compositor = registry.bind(name, WlCompositor, version)
-            wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
-                    ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
-                        self.get_root().get_native().get_surface().__gpointer__, None)))
-            self.wl_surface = WlSurface()
-            self.wl_surface._ptr = wl_surface_ptr
-        elif interface == "zwlr_screencopy_manager_v1":
-            self.screencopy_manager = registry.bind(name, ZwlrScreencopyManagerV1, version)
+    def foreign_toplevel_output_enter(self, handle, output):
+        if self.show_only_this_output and (not hasattr(output, "name") or output.name != self.get_root().monitor_name):
+            return
 
-    def on_new_toplevel(self, manager: ZwlrForeignToplevelManagerV1,
-                         handle: ZwlrForeignToplevelHandleV1):
-        handle.dispatcher["title"] = self.on_title_changed
-        handle.dispatcher["app_id"] = self.on_app_id_changed
-        handle.dispatcher["output_enter"] = self.on_output_entered
-        handle.dispatcher["output_leave"] = self.on_output_left
-        handle.dispatcher["state"] = self.on_state_changed
-        handle.dispatcher["closed"] = self.on_closed
-        self.display.roundtrip()
-
-    def on_output_entered(self, handle, output):
         button = WindowButton(handle, handle.title, self)
         button.icon.set_pixel_size(self.icon_size)
-        button.output = None
-
-        if self.show_only_this_output and output != self.my_output:
-            return
-
         button.output = output
         self.set_title(button, handle.title)
         button.set_group(self.initial_button)
-        button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options))
+        button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
         button.connect("clicked", self.on_button_click)
         self.set_app_id(button, handle.app_id)
-        self.toplevel_buttons[handle] = button
-        self.append(button)
-        self.set_all_rectangles()
+        if handle.app_id.rsplit(maxsplit=1)[-1].startswith("wf-ipc-"):
+            wf_output = self.get_wf_output_by_name(self.get_root().monitor_name)
+            wf_id = int(handle.app_id.rsplit(maxsplit=1)[-1].removeprefix("wf-ipc-"))
+            view = self.wf_socket.get_view(wf_id)
+            mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
+            mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
+            output_width = wf_output["geometry"]["width"]
+            output_height = wf_output["geometry"]["height"]
+            if 0 <= mid_x < output_width and 0 <= mid_y < output_height and button.output == self.my_output:
+                # It is in this workspace; keep it
+                if button.get_parent() is None:
+                    self.toplevel_buttons[handle] = button
+                    self.append(button)
+        else:
+            self.toplevel_buttons[handle] = button
+            self.append(button)
 
-    def on_output_left(self, handle, output):
+    def foreign_toplevel_output_leave(self, handle, output):
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             if button.get_parent() == self:
@@ -703,7 +664,7 @@ class WFWindowList(panorama_panel.Applet):
         if not self.live_preview_tooltips:
             button.set_tooltip_text(title)
 
-    def on_title_changed(self, handle, title):
+    def foreign_toplevel_title(self, handle, title):
         handle.title = title
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
@@ -711,9 +672,11 @@ class WFWindowList(panorama_panel.Applet):
 
     def set_all_rectangles(self):
         child = self.get_first_child()
-        while child is not None:
+        while child is not None and self.wl_surface:
             if isinstance(child, WindowButton):
-                child.window_id.set_rectangle(self.wl_surface, *get_widget_rect(child))
+                x, y, w, h = get_widget_rect(child)
+                if w > 0 and h > 0:
+                    child.window_id.set_rectangle(self.wl_surface, x, y, w, h)
 
             child = child.get_next_sibling()
 
@@ -721,14 +684,14 @@ class WFWindowList(panorama_panel.Applet):
         # Set a rectangle for animation
         button.window_id.set_rectangle(self.wl_surface, *get_widget_rect(button))
         if button.window_state.minimised:
-            button.window_id.activate(self.seat)
+            button.window_id.activate(self.wl_seat)
         else:
             if button.window_state.focused:
                 button.window_id.set_minimized()
             else:
-                button.window_id.activate(self.seat)
+                button.window_id.activate(self.wl_seat)
 
-    def on_state_changed(self, handle, states):
+    def foreign_toplevel_state(self, handle, states):
         if handle in self.toplevel_buttons:
             state_info = WindowState.from_state_array(states)
             button = self.toplevel_buttons[handle]
@@ -738,7 +701,12 @@ class WFWindowList(panorama_panel.Applet):
             else:
                 self.initial_button.set_active(True)
 
-        self.set_all_rectangles()
+    def foreign_toplevel_refresh(self):
+        for button in self.toplevel_buttons.values():
+            self.remove(button)
+
+        self.toplevel_buttons.clear()
+        self.toplevel_buttons_by_wf_id.clear()
 
     def set_app_id(self, button, app_id):
         button.app_id = app_id
@@ -748,13 +716,13 @@ class WFWindowList(panorama_panel.Applet):
             if app_id.startswith("wf-ipc-"):
                 self.toplevel_buttons_by_wf_id[int(app_id.removeprefix("wf-ipc-"))] = button
 
-    def on_app_id_changed(self, handle, app_id):
+    def foreign_toplevel_app_id(self, handle, app_id):
         handle.app_id = app_id
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             self.set_app_id(button, app_id)
 
-    def on_closed(self, handle):
+    def foreign_toplevel_closed(self, handle):
         if handle not in self.toplevel_buttons:
             return
         button: WindowButton = self.toplevel_buttons[handle]
@@ -830,9 +798,6 @@ class WFWindowList(panorama_panel.Applet):
             "show_only_this_wf_workspace": self.show_only_this_wf_workspace,
             "show_only_this_output": self.show_only_this_output,
         }
-
-    def output_changed(self):
-        self.get_wl_resources()
 
     def make_draggable(self):
         for button in self.toplevel_buttons.values():
