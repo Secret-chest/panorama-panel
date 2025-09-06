@@ -684,6 +684,8 @@ class PanoramaPanel(Gtk.Application):
         self.drags = {}
         self.wl_output_ids = set()
         self.started = False
+        self.all_handles: set[ZwlrForeignToplevelHandleV1] = set()
+        self.obsolete_handles: set[ZwlrForeignToplevelHandleV1] = set()
 
         self.add_main_option(
             "trigger",
@@ -698,6 +700,7 @@ class PanoramaPanel(Gtk.Application):
         self.foreign_toplevel_manager.destroy()
         self.wl_globals.remove(self.foreign_toplevel_manager)
         self.foreign_toplevel_manager = None
+        self.foreign_toplevel_refresh()
 
     def on_foreign_toplevel_manager_finish(self, manager: ZwlrForeignToplevelManagerV1):
         if self.foreign_toplevel_manager:
@@ -705,6 +708,8 @@ class PanoramaPanel(Gtk.Application):
 
     def on_new_toplevel(self, manager: ZwlrForeignToplevelManagerV1,
                          handle: ZwlrForeignToplevelHandleV1):
+        self.all_handles.add(handle)
+
         for panel in self.panels:
             panel.foreign_toplevel_new(manager, handle)
         handle.dispatcher["title"] = self.on_title_changed
@@ -715,30 +720,44 @@ class PanoramaPanel(Gtk.Application):
         handle.dispatcher["closed"] = self.on_closed
 
     def on_output_enter(self, handle, output):
+        if handle in self.obsolete_handles:
+            return
         for panel in self.panels:
             panel.foreign_toplevel_output_enter(handle, output)
 
     def on_output_leave(self, handle, output):
+        if handle in self.obsolete_handles:
+            return
         for panel in self.panels:
             panel.foreign_toplevel_output_leave(handle, output)
 
     def on_title_changed(self, handle, title):
+        if handle in self.obsolete_handles:
+            return
         for panel in self.panels:
             panel.foreign_toplevel_title(handle, title)
 
     def on_app_id_changed(self, handle, app_id):
+        if handle in self.obsolete_handles:
+            return
         for panel in self.panels:
             panel.foreign_toplevel_app_id(handle, app_id)
 
     def on_state_changed(self, handle, state):
+        if handle in self.obsolete_handles:
+            return
         for panel in self.panels:
             panel.foreign_toplevel_state(handle, state)
 
     def on_closed(self, handle):
+        if handle in self.obsolete_handles:
+            return
         for panel in self.panels:
             panel.foreign_toplevel_closed(handle)
 
     def foreign_toplevel_refresh(self):
+        self.obsolete_handles = self.all_handles.copy()
+
         for panel in self.panels:
             panel.foreign_toplevel_refresh()
 
@@ -784,7 +803,6 @@ class PanoramaPanel(Gtk.Application):
                     self.wl_display.roundtrip()
                     if self.foreign_toplevel_manager:
                         self.destroy_foreign_toplevel_manager()
-                self.foreign_toplevel_refresh()
                 self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
                 self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
                 self.wl_globals.append(self.foreign_toplevel_manager)

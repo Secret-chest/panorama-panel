@@ -623,7 +623,6 @@ class WFWindowList(panorama_panel.Applet):
                     self.foreign_toplevel_closed(handle)
 
     def foreign_toplevel_output_enter(self, handle, output):
-
         if self.show_only_this_output and (not hasattr(output, "name") or output.name != self.get_root().monitor_name):
             return
 
@@ -635,8 +634,22 @@ class WFWindowList(panorama_panel.Applet):
         button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
         button.connect("clicked", self.on_button_click)
         self.set_app_id(button, handle.app_id)
-        self.toplevel_buttons[handle] = button
-        self.append(button)
+        if handle.app_id.rsplit(maxsplit=1)[-1].startswith("wf-ipc-"):
+            wf_output = self.get_wf_output_by_name(self.get_root().monitor_name)
+            wf_id = int(handle.app_id.rsplit(maxsplit=1)[-1].removeprefix("wf-ipc-"))
+            view = self.wf_socket.get_view(wf_id)
+            mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
+            mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
+            output_width = wf_output["geometry"]["width"]
+            output_height = wf_output["geometry"]["height"]
+            if 0 <= mid_x < output_width and 0 <= mid_y < output_height and button.output == self.my_output:
+                # It is in this workspace; keep it
+                if button.get_parent() is None:
+                    self.toplevel_buttons[handle] = button
+                    self.append(button)
+        else:
+            self.toplevel_buttons[handle] = button
+            self.append(button)
 
     def foreign_toplevel_output_leave(self, handle, output):
         if handle in self.toplevel_buttons:
