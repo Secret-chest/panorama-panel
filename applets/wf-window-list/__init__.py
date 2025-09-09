@@ -272,7 +272,8 @@ class WindowButton(Gtk.ToggleButton):
         self.window_list.set_live_preview_output(None)
 
     def show_menu(self, gesture, n_presses, x, y):
-        self.on_button_leave(None)
+        if self.window_list.live_preview_tooltips:
+            self.on_button_leave(None)
         self.popover_open = True
         self.popover_menu.popup()
 
