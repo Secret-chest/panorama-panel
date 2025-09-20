@@ -937,7 +937,7 @@ class PanoramaPanel(Gtk.Application):
             for panel in self.panels:
                 panel_data = {
                     "position": PANEL_POSITIONS_REVERSE[panel.position],
-                    "monitor": panel.monitor_index,
+                    "monitor": panel.monitor_name,
                     "size": panel.size,
                     "autohide": panel.autohide,
                     "hide_time": panel.hide_time,

@@ -1,6 +1,6 @@
 panels:
 - position: top
-  monitor: 0
+  monitor: eDP-1
   size: 40
   autohide: false
   hide_time: 300
@@ -47,17 +47,22 @@ panels:
             icon: applications-other
         trigger_name: app-menu
         icon_name: start-here-symbolic
+        icon_size: 24
     centre:
-    - NotifierApplet: {}
+    - NotifierApplet:
+        icon_size: 24
     right:
     - Volume:
         percentage_reveal: 1000
         popdown_after_manual: 2000
         percentage_animation_time: 250
+        icon_size: 24
+        scroll_direction: 1
+        volume_step: 0.05
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
 - position: bottom
-  monitor: 0
+  monitor: eDP-1
   size: 40
   autohide: false
   hide_time: 300
