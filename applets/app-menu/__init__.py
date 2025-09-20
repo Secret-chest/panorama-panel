@@ -218,7 +218,7 @@ class AppMenu(panorama_panel.Applet):
             "category_mappings": self.category_mappings,
             "trigger_name": self.trigger_name,
             "icon_name": self.icon_name,
-            "icon_size": self.icon_size,
+            "icon_size": self.icon.get_pixel_size(),
         }
 
     def set_panel_position(self, position):
