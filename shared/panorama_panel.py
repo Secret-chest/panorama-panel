@@ -18,14 +18,25 @@ class Applet(Gtk.Box):
         if orientation == Gtk.Orientation.VERTICAL:
             self.set_hexpand(True)
             self.set_vexpand(False)
+            self.add_css_class("vertical")
         elif orientation == Gtk.Orientation.HORIZONTAL:
             self.set_vexpand(True)
             self.set_hexpand(False)
+            self.add_css_class("horizontal")
 
         self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         self.drag_source.connect("prepare", self.provide_drag_data)
         self.drag_source.connect("drag-begin", self.drag_begin)
         self.drag_source.connect("drag-cancel", self.drag_cancel)
+
+    def set_orientation(self, orientation):
+        Gtk.Box.set_orientation(self, orientation)
+        if orientation == Gtk.Orientation.HORIZONTAL:
+            self.remove_css_class("vertical")
+            self.add_css_class("horizontal")
+        else:
+            self.remove_css_class("horizontal")
+            self.add_css_class("vertical")
 
     def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
         app = self.get_root().get_application()
