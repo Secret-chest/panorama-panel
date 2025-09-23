@@ -48,10 +48,18 @@ panels:
         trigger_name: app-menu
         icon_name: start-here-symbolic
         icon_size: 24
+    - DesktopFileButton:
+        app_id: nemo.desktop
+    - DesktopFileButton:
+        app_id: org.gnome.Terminal.desktop
+    - DesktopFileButton:
+        app_id: chromium.desktop
     centre:
     - NotifierApplet:
         icon_size: 24
     right:
+    - BatteryMonitor:
+        icon_size: 24
     - Volume:
         percentage_reveal: 1000
         popdown_after_manual: 2000
