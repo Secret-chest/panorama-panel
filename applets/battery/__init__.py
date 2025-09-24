@@ -85,7 +85,7 @@ class BatteryMonitor(panorama_panel.Applet):
         self.popover_content = Gtk.ListBox()
 
         self.update_batteries()
-        GLib.timeout_add_seconds(10, self.update_batteries)
+        GLib.timeout_add_seconds(config.get("refresh_interval", 10), self.update_batteries)
 
     def update_batteries(self):
         self.popover_content.remove_all()
