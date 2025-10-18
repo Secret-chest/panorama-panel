@@ -141,3 +141,53 @@ POSITION_TO_ARROW = {
     Gtk.PositionType.LEFT: Gtk.ArrowType.LEFT,
     Gtk.PositionType.RIGHT: Gtk.ArrowType.RIGHT,
 }
+
+
+def add_icons_to_menu(popover: Gtk.PopoverMenu, size: Gtk.IconSize = Gtk.IconSize.LARGE):
+    section = popover.get_child().get_first_child().get_first_child().get_first_child()
+    while section is not None:
+        child = section.get_first_child().get_first_child()
+
+        while child is not None:
+            gutter_box: Gtk.Box = child.get_first_child()
+            if isinstance(gutter_box.get_next_sibling(), Gtk.Image):
+                # For some reason GTK creates images but they're hidden?
+                image: Gtk.Image = gutter_box.get_next_sibling()
+                label: Gtk.Label = image.get_next_sibling()
+
+                image.set_icon_size(Gtk.IconSize.LARGE)
+                image.set_margin_start(8)
+                image.set_margin_end(8)
+
+                child.add_css_class("no-menu-item-padding")
+
+                # Push the arrow to the left
+                label.set_halign(Gtk.Align.FILL)
+                label.set_hexpand(True)
+                label.set_xalign(0)
+
+                # GTK pushes its stance on icons so hard it makes them invisible multiple times;
+                # force it visible
+                image.set_visible(True)
+                image.connect("notify::visible", force_visible_on_visible_notify)
+
+            # Find the submenu if there is one
+            subchild = child.get_first_child()
+            submenu = None
+            while subchild is not None:
+                if isinstance(subchild, Gtk.PopoverMenu):
+                    submenu = subchild
+                subchild = subchild.get_next_sibling()
+
+            # Recursive
+            if submenu is not None:
+                add_icons_to_menu(submenu)
+
+            child = child.get_next_sibling()
+
+        section = section.get_next_sibling()
+
+
+def force_visible_on_visible_notify(widget, *args):
+    if not widget.get_visible():
+        widget.set_visible(True)

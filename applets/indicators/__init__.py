@@ -87,7 +87,7 @@ class StatusIcon(Gtk.MenuButton):
         self.menu = None
 
         try:
-            proxy = Gio.DBusProxy.new_sync(
+            self.proxy = Gio.DBusProxy.new_sync(
                 self.applet.connection,
                 Gio.DBusProxyFlags.NONE,
                 None,
@@ -97,20 +97,44 @@ class StatusIcon(Gtk.MenuButton):
                 None
             )
             self.applet.item_id += 1
-            icon_name = proxy.get_cached_property("IconName")
+            icon_name = self.proxy.get_cached_property("IconName")
             if icon_name:
                 icon_name = icon_name.unpack()
                 self.icon = Gtk.Image.new_from_icon_name(icon_name)
                 self.set_child(self.icon)
-            menu = proxy.get_cached_property("Menu")
+            menu = self.proxy.get_cached_property("Menu")
             if menu:
                 self.menu = dbusmenu.CanonicalMenuModel()
+                self.menu.connect("menu_changed", lambda x: panorama_panel.add_icons_to_menu(self.popover_menu, Gtk.IconSize.NORMAL))
                 self.menu.connect_dbus(connection, menu.get_string(), f"ac{self.applet.item_id}")
                 self.insert_action_group(f"ac{self.applet.item_id}", self.menu.actions)
                 self.popover_menu.set_menu_model(self.menu.menu)
+
+            # TODO: NewTitle etc.
+            self.applet.connection.signal_subscribe(
+                connection,
+                "org.kde.StatusNotifierItem",
+                "NewIcon",
+                path,
+                None,
+                Gio.DBusSignalFlags.NONE,
+                self.on_icon_change,
+            )
         except Exception as e:
             print(f"Could not get properties from {service}: {e}")
             traceback.print_exc()
+
+    def on_icon_change(self, *args):
+        icon_name = self.proxy.call_sync(
+                "org.freedesktop.DBus.Properties.Get",
+                GLib.Variant("(ss)", ("org.kde.StatusNotifierItem", "IconName")),
+                Gio.DBusCallFlags.NONE,
+                -1,
+                None
+        )
+        if icon_name:
+            self.icon = Gtk.Image.new_from_icon_name(icon_name.unpack()[0])
+            self.set_child(self.icon)
 
 
 class IndicatorApplet(panorama_panel.Applet):

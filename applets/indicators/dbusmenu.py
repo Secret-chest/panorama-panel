@@ -130,6 +130,8 @@ class CanonicalMenuModel(GObject.Object):
                             self.actions.add_action(boolean_action)
                         else:
                             item.set_detailed_action(action_string)
+                            if icon_name:
+                                item.set_icon(Gio.ThemedIcon.new(icon_name))
                             action = Gio.SimpleAction(name=action_name)
 
                             def on_activate(action, vb, item=child):
@@ -149,3 +151,9 @@ class CanonicalMenuModel(GObject.Object):
 
         root = self.client.get_root()
         self.reconstitute(root)
+        self.emit("menu_changed")
+
+    @GObject.Signal
+    def menu_changed(self):
+        pass
+
