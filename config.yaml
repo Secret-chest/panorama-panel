@@ -69,6 +69,7 @@ panels:
         icon_size: 24
         scroll_direction: 1
         volume_step: 0.05
+    - IndicatorApplet: {}
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
 - position: bottom

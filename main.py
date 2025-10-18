@@ -47,7 +47,7 @@ faulthandler.enable()
 os.environ["GI_TYPELIB_PATH"] = "/usr/local/lib/x86_64-linux-gnu/girepository-1.0"
 
 from ctypes import CDLL
-CDLL('libgtk4-layer-shell.so')
+CDLL("libgtk4-layer-shell.so")
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -638,10 +638,13 @@ def load_packages_from_dir(dir_path: Path):
                 module_name = path.name
                 spec = importlib.util.spec_from_file_location(module_name, path / "__init__.py")
                 module = importlib.util.module_from_spec(spec)
+                module.__package__ = module_name
+                sys.modules[module_name] = module
                 spec.loader.exec_module(module)
                 loaded_modules.append(module)
             except Exception as e:
                 print(f"Failed to load applet module {path.name}: {e}", file=sys.stderr)
+                traceback.print_exc()
         else:
             continue
 
