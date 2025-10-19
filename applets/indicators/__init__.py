@@ -79,7 +79,7 @@ class StatusIcon(Gtk.MenuButton):
         self.service = service
         self.icon = Gtk.Image(icon_name="image-missing", pixel_size=self.applet.icon_size)
         self.set_child(self.icon)
-        self.popover_menu = Gtk.PopoverMenu(flags=Gtk.PopoverMenuFlags.NESTED)
+        self.popover_menu = Gtk.PopoverMenu(flags=Gtk.PopoverMenuFlags.NESTED, has_arrow=False, halign=Gtk.Align.START)
         self.set_popover(self.popover_menu)
 
         connection, _0, path = self.service.rpartition(":")
