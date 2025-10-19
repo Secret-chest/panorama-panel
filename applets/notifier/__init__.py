@@ -121,8 +121,9 @@ class BriefNotification(Gtk.Box):
 
 
 class DetailedNotification(Gtk.ListBoxRow):
-    def __init__(self, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout):
+    def __init__(self, applet, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout):
         Gtk.ListBoxRow.__init__(self)
+        self.applet = applet
         if not app_icon:
             app_icon = "preferences-desktop-notifications"
 
@@ -150,6 +151,15 @@ class DetailedNotification(Gtk.ListBoxRow):
         # TODO: add actions
 
         self.box.append(self.text_area)
+
+        self.close_button = Gtk.Button(has_frame=False, child=Gtk.Image.new_from_icon_name("window-close"))
+        self.box.append(self.close_button)
+        self.close_button.connect("clicked", self.delete)
+
+    def delete(self, button):
+        self.get_parent().remove(self)
+        self.applet.notification_count_label.set_text(locale.format_string('%d', self.applet.notification_count - 1))
+        self.applet.notification_count -= 1
 
 
 class NotifierApplet(panorama_panel.Applet):
@@ -217,7 +227,7 @@ class NotifierApplet(panorama_panel.Applet):
             expire_timeout = 2500
         GLib.timeout_add(expire_timeout, remove_notification)
 
-        notification_info = DetailedNotification(app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout)
+        notification_info = DetailedNotification(self, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout)
         self.notifications_by_id[notification_id] = notification_info
         self.notification_list.append(notification_info)
         self.notification_count_label.set_text(locale.format_string('%d', self.notification_count + 1))
