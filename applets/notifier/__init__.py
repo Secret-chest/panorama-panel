@@ -169,8 +169,8 @@ class NotifierApplet(panorama_panel.Applet):
         self.stack = Gtk.Stack()
         self.button.set_child(self.stack)
         self.notification_indicator = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        self.status_icon = Gtk.Image.new_from_icon_name("emblem-important")
-        self.status_icon.set_pixel_size(self.icon_size)
+        self.status_icon = Gtk.Image.new_from_icon_name("emblem-important-symbolic")
+        self.status_icon.set_pixel_size(config.get("empty_icon_size", 16))
         self.notification_indicator.append(self.status_icon)
         self.notification_indicator.set_halign(Gtk.Align.CENTER)
         self.notification_count_label = Gtk.Label.new(locale.format_string("%d", 0))
@@ -224,6 +224,7 @@ class NotifierApplet(panorama_panel.Applet):
     def get_config(self):
         return {
             "icon_size": self.icon_size,
+            "empty_icon_size": self.status_icon.get_pixel_size(),
         }
 
     def shutdown(self, app):
