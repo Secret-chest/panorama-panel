@@ -149,12 +149,13 @@ class DetailedNotification(Gtk.ListBoxRow):
         self.body.set_xalign(0)
         self.summary.add_css_class("panorama-panel-notifier-body")
         self.text_area.append(self.body)
+        self.text_area.set_hexpand(True)
 
         # TODO: add actions
 
         self.box.append(self.text_area)
 
-        self.close_button = Gtk.Button(has_frame=False, child=Gtk.Image.new_from_icon_name("window-close"))
+        self.close_button = Gtk.Button(has_frame=False, child=Gtk.Image.new_from_icon_name("window-close"), halign=Gtk.Align.END, valign=Gtk.Align.START)
         self.box.append(self.close_button)
         self.close_button.connect("clicked", self.delete)
 
