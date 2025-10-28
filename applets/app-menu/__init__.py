@@ -24,7 +24,7 @@ import panorama_panel
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, GLib, Gio, Gdk
+from gi.repository import Gtk, GLib, Gio, GioUnix, Gdk
 
 
 module_directory = Path(__file__).resolve().parent
@@ -186,7 +186,7 @@ class AppMenu(panorama_panel.Applet):
 
         for app in all_apps:
             category_found = False
-            if isinstance(app, Gio.DesktopAppInfo):
+            if isinstance(app, GioUnix.DesktopAppInfo):
                 if app.get_categories() is not None:
                     categories = app.get_categories().split(";")
                     for category in categories:
@@ -207,7 +207,7 @@ class AppMenu(panorama_panel.Applet):
                 submenu = Gio.Menu()
 
                 for app in apps_by_category[category]:
-                    if isinstance(app, Gio.DesktopAppInfo) and (app.get_is_hidden() or app.get_nodisplay()):
+                    if isinstance(app, GioUnix.DesktopAppInfo) and (app.get_is_hidden() or app.get_nodisplay()):
                         continue
 
                     subitem = Gio.MenuItem.new(app.get_display_name(), f"applet.launch-app::{id(app)}")

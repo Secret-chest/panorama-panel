@@ -24,7 +24,7 @@ import panorama_panel
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, GLib, Gio, Gdk
+from gi.repository import Gtk, GLib, Gio, GioUnix, Gdk
 
 
 class CommandButton(panorama_panel.Applet):
@@ -73,9 +73,9 @@ class DesktopFileButton(panorama_panel.Applet):
         self.desktop_file = config.get("desktop_file")
         self.app_id = config.get("app_id")
         if self.desktop_file:
-            self.app_info = Gio.DesktopAppInfo.new_from_filename(self.desktop_file)
+            self.app_info = GioUnix.DesktopAppInfo.new_from_filename(self.desktop_file)
         elif self.app_id:
-            self.app_info = Gio.DesktopAppInfo.new(self.app_id)
+            self.app_info = GioUnix.DesktopAppInfo.new(self.app_id)
         self.button.connect("clicked", self.execute)
         self.icon_size = config.get("icon_size", 24)
         self.inner_box.append(Gtk.Image(gicon=self.app_info.get_icon(), pixel_size=self.icon_size))

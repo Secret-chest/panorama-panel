@@ -44,7 +44,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("GdkWayland", "4.0")
 
-from gi.repository import Gtk, GLib, Gtk4LayerShell, Gio, Gdk, Pango, GObject
+from gi.repository import Gtk, GLib, Gtk4LayerShell, Gio, Gdk, Pango, GObject, GioUnix
 
 
 module_directory = Path(__file__).resolve().parent
@@ -341,7 +341,7 @@ class WindowButton(Gtk.ToggleButton):
         # If that doesn't work, try getting one from .desktop files
         for app_id in app_ids:
             try:
-                desktop_file = Gio.DesktopAppInfo.new(app_id + ".desktop")
+                desktop_file = GioUnix.DesktopAppInfo.new(app_id + ".desktop")
                 if desktop_file:
                     self.icon.set_from_gicon(desktop_file.get_icon())
                     return
