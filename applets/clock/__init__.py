@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 """
 
 import os
+import locale
 from pathlib import Path
 import panorama_panel
 
@@ -30,6 +31,8 @@ SECOND_PLACEHOLDERS = ("%c", "%s", "%S", "%T", "%X")
 
 
 module_directory = Path(__file__).resolve().parent
+locale.bindtextdomain("panorama-panel-clock", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-panel-clock", x)
 
 
 @Gtk.Template(filename=str(module_directory / "panorama-clock-options.ui"))
@@ -44,8 +47,8 @@ class ClockOptions(Gtk.Window):
 
 
 class ClockApplet(panorama_panel.Applet):
-    name = "Clock"
-    description = "Read the current time and date"
+    name = _("Clock")
+    description = _("Read the current time and date")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)
@@ -92,7 +95,7 @@ class ClockApplet(panorama_panel.Applet):
 
     def make_context_menu(self):
         menu = Gio.Menu()
-        menu.append("Clock _options", "applet.options")
+        menu.append(_("Clock _options"), "applet.options")
         context_menu = Gtk.PopoverMenu.new_from_model(menu)
         context_menu.set_has_arrow(False)
         context_menu.set_parent(self)
@@ -139,7 +142,7 @@ class ClockApplet(panorama_panel.Applet):
         if formatted_time is not None:
             self.label.set_text(datetime.format(self.formatting))
         else:
-            self.label.set_text("Invalid time formatting")
+            self.label.set_text(_("Invalid time formatting"))
             return False
 
         if self.has_second_precision:
