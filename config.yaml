@@ -49,14 +49,21 @@ panels:
         icon_name: start-here-symbolic
         icon_size: 24
     - DesktopFileButton:
+        desktop_file:
         app_id: nemo.desktop
+        icon_size: 24
     - DesktopFileButton:
+        desktop_file:
         app_id: org.gnome.Terminal.desktop
+        icon_size: 24
     - DesktopFileButton:
+        desktop_file:
         app_id: chromium.desktop
+        icon_size: 24
     centre:
     - NotifierApplet:
         icon_size: 24
+        empty_icon_size: 16
     right:
     - BatteryMonitor:
         icon_size: 24
@@ -69,7 +76,8 @@ panels:
         icon_size: 24
         scroll_direction: 1
         volume_step: 0.05
-    - IndicatorApplet: {}
+    - IndicatorApplet:
+        icon_size: 24
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
 - position: bottom
