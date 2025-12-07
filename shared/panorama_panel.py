@@ -1,7 +1,7 @@
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, Gdk, GObject, GLib
+from gi.repository import Gtk, Gdk, Gio, GObject, GLib
 
 
 class Applet(Gtk.Box):

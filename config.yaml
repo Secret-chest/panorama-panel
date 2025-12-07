@@ -95,4 +95,4 @@ panels:
     centre: []
     right:
     - FileListingApplet:
-        directory: /home/vlad
+        directory: "~"
