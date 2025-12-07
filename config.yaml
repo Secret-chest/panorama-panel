@@ -93,4 +93,6 @@ panels:
         show_only_this_wf_workspace: true
         show_only_this_output: true
     centre: []
-    right: []
+    right:
+    - FileListingApplet:
+        directory: /home/vlad
