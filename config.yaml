@@ -64,49 +64,6 @@ panels:
     - NotifierApplet:
         icon_size: 24
         empty_icon_size: 16
-    - AppMenu:
-        category_mappings:
-          Utility:
-            menu_name: Accessories
-            icon: applications-accessories
-          Development:
-            menu_name: Programming
-            icon: applications-development
-          Game:
-            menu_name: Games
-            icon: applications-games
-          Graphics:
-            menu_name: Graphics
-            icon: applications-graphics
-          Network:
-            menu_name: Network
-            icon: applications-internet
-          AudioVideo:
-            menu_name: Multimedia
-            icon: applications-multimedia
-          Office:
-            menu_name: Office
-            icon: applications-office
-          Science:
-            menu_name: Science
-            icon: applications-science
-          Education:
-            menu_name: Education
-            icon: applications-education
-          System:
-            menu_name: System
-            icon: applications-system
-          Settings:
-            menu_name: Settings
-            icon: preferences-desktop
-          Other:
-            menu_name: Other
-            icon: applications-other
-        trigger_name: app-menu
-        icon_name: start-here-symbolic
-        icon_size: 24
-    - ClockApplet:
-        formatting: '%c'
     right:
     - BatteryMonitor:
         icon_size: 24

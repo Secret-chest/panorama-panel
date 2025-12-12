@@ -319,6 +319,25 @@ class AppletListing(Gtk.Window):
             applet_widget = AppletChoice(applet)
             self.flowbox.append(applet_widget)
 
+        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
+        self.drop_target.set_gtypes([GObject.TYPE_UINT64])
+        self.drop_target.connect("drop", self.drop_applet)
+        self.add_controller(self.drop_target)
+
+    def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
+        # Applet deletion
+        applet = self.get_root().get_application().drags[value]
+        old_area: AppletArea = applet.get_parent()
+        if old_area:
+            old_area.remove(applet)
+
+        del applet
+
+        self.get_root().get_application().drags.pop(value)
+        self.get_root().get_application().save_config()
+
+        return True
+
 
 def get_applet_directories():
     data_home = Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local" / "share"))
@@ -343,7 +362,6 @@ class AppletArea(Gtk.Box):
         self.drop_target.connect("drop", self.drop_applet)
 
     def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        print(value)
         obj = self.get_root().get_application().drags[value]
         if isinstance(obj, type):
             applet = obj()
