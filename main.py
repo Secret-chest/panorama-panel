@@ -53,7 +53,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 
-from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio, GObject
+from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio, GObject, Pango
 from gi.events import GLibEventLoopPolicy
 
 import ctypes
@@ -276,6 +276,50 @@ class PanelManager(Gtk.Window):
             self.get_application().save_config()
 
 
+class AppletChoice(Gtk.Box):
+    def __init__(self, applet_class, **kwargs):
+        super().__init__(**kwargs, orientation=Gtk.Orientation.VERTICAL)
+
+        self.label = Gtk.Label(label=applet_class.name, halign=Gtk.Align.CENTER, xalign=0.5, wrap_mode=Pango.WrapMode.WORD)
+        self.append(self.label)
+        self.AppletClass = applet_class
+
+        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.COPY)
+        self.add_controller(self.drag_source)
+        self.drag_source.connect("prepare", self.provide_drag_data)
+        self.drag_source.connect("drag-begin", self.drag_begin)
+
+    def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
+        app = self.get_root().get_application()
+        print(self.AppletClass.name)
+        app.drags[id(self)] = self.AppletClass
+        value = GObject.Value()
+        value.init(GObject.TYPE_UINT64)
+        value.set_uint64(id(self))
+        print(value)
+        return Gdk.ContentProvider.new_for_value(value)
+
+    def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
+        paintable = Gtk.WidgetPaintable.new(self).get_current_image()
+        source.set_icon(paintable, 0, 0)
+
+
+@Gtk.Template(filename=str(module_directory / "applet-listing.ui"))
+class AppletListing(Gtk.Window):
+    __gtype_name__ = "AppletListing"
+
+    flowbox: Gtk.FlowBox = Gtk.Template.Child()
+
+    def __init__(self, application: PanoramaPanel, **kwargs):
+        super().__init__(application=application, **kwargs)
+
+        self.connect("close-request", lambda *args: self.destroy())
+
+        for class_name, applet in sorted(application.applets_by_name.items(), key=lambda x: x[0]):
+            applet_widget = AppletChoice(applet)
+            self.flowbox.append(applet_widget)
+
+
 def get_applet_directories():
     data_home = Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local" / "share"))
     data_dirs = [Path(d) for d in os.getenv("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")]
@@ -294,14 +338,25 @@ class AppletArea(Gtk.Box):
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL):
         super().__init__()
 
-        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
+        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
         self.drop_target.set_gtypes([GObject.TYPE_UINT64])
         self.drop_target.connect("drop", self.drop_applet)
 
     def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        applet = self.get_root().get_application().drags[value]
+        print(value)
+        obj = self.get_root().get_application().drags[value]
+        if isinstance(obj, type):
+            applet = obj()
+            if self.get_root().get_application().edit_mode:
+                applet.make_draggable()
+            else:
+                applet.restore_drag()
+            applet.set_opacity(0.75 if value else 1)
+        else:
+            applet = obj
         old_area: AppletArea = applet.get_parent()
-        old_area.remove(applet)
+        if old_area:
+            old_area.remove(applet)
         # Find the position where to insert the applet
         child = self.get_first_child()
         while child:
@@ -408,6 +463,7 @@ class Panel(Gtk.Window):
         menu = Gio.Menu()
 
         menu.append(_("Open _manager"), "panel.manager")
+        menu.append(_("_Applets"), "panel.applets")
 
         self.context_menu = Gtk.PopoverMenu.new_from_model(menu)
         self.context_menu.set_has_arrow(False)
@@ -426,6 +482,9 @@ class Panel(Gtk.Window):
         manager_action = Gio.SimpleAction.new("manager", None)
         manager_action.connect("activate", self.show_manager)
         action_group.add_action(manager_action)
+        applets_action = Gio.SimpleAction.new("applets", None)
+        applets_action.connect("activate", self.show_applets)
+        action_group.add_action(applets_action)
         self.insert_action_group("panel", action_group)
 
     def reset_margins(self):
@@ -474,6 +533,13 @@ class Panel(Gtk.Window):
                 self.get_application().manager_window = PanelManager(self.get_application())
                 self.get_application().manager_window.connect("close-request", self.get_application().reset_manager_window)
             self.get_application().manager_window.present()
+
+    def show_applets(self, _0=None, _1=None):
+        if self.get_application():
+            if not self.get_application().applets_window:
+                self.get_application().applets_window = AppletListing(self.get_application())
+                self.get_application().applets_window.connect("close-request", self.get_application().reset_applets_window)
+            self.get_application().applets_window.present()
 
     def get_orientation(self):
         box = self.get_first_child()
@@ -684,6 +750,7 @@ class PanoramaPanel(Gtk.Application):
         self.foreign_toplevel_manager = None
         self.screencopy_manager = None
         self.manager_window = None
+        self.applets_window = None
         self.edit_mode = False
         self.output_proxies = []
         self.drags = {}
@@ -996,6 +1063,9 @@ class PanoramaPanel(Gtk.Application):
 
     def reset_manager_window(self, *args):
         self.manager_window = None
+
+    def reset_applets_window(self, *args):
+        self.applets_window = None
 
 
 if __name__ == "__main__":

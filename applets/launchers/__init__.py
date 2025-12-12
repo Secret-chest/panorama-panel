@@ -83,7 +83,8 @@ class DesktopFileButton(panorama_panel.Applet):
         self.append(self.button)
 
     def execute(self, button, *args):
-        self.app_info.launch()
+        if self.app_info:
+            self.app_info.launch()
 
     def get_config(self):
         return {"desktop_file": self.desktop_file, "app_id": self.app_id, "icon_size": self.icon_size}

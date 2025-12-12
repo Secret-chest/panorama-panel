@@ -53,6 +53,8 @@ class Applet(Gtk.Box):
 
     def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):
         self.show()
+        app = self.get_root().get_application()
+        del app.drags[id(self)]
         return False
 
     def get_config(self):
