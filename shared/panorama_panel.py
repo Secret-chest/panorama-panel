@@ -7,6 +7,7 @@ from gi.repository import Gtk, Gdk, Gio, GObject, GLib
 class Applet(Gtk.Box):
     name = "Generic applet"
     description = ""
+    icon = Gio.ThemedIcon.new("applications-system")
 
     __gsignals__ = {
         "config-changed": (GObject.SIGNAL_RUN_FIRST, None, ())

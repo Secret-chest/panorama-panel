@@ -30,6 +30,7 @@ from gi.repository import Gtk, GLib, Gio, GioUnix, Gdk
 class CommandButton(panorama_panel.Applet):
     name = "Command button"
     description = "Run a command when clicked"
+    icon = Gio.ThemedIcon.new("utilities-terminal")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)
@@ -61,6 +62,7 @@ class CommandButton(panorama_panel.Applet):
 class DesktopFileButton(panorama_panel.Applet):
     name = "Desktop file button"
     description = "Launch a desktop file when clicked"
+    icon = Gio.ThemedIcon.new("applications-other")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)

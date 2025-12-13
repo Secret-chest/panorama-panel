@@ -281,6 +281,8 @@ class AppletChoice(Gtk.Box):
         super().__init__(**kwargs, orientation=Gtk.Orientation.VERTICAL)
 
         self.label = Gtk.Label(label=applet_class.name, halign=Gtk.Align.CENTER, xalign=0.5, wrap_mode=Pango.WrapMode.WORD)
+        self.icon = Gtk.Image(gicon=applet_class.icon, icon_size=Gtk.IconSize.LARGE, halign=Gtk.Align.CENTER, hexpand=False)
+        self.append(self.icon)
         self.append(self.label)
         self.AppletClass = applet_class
 
@@ -291,16 +293,14 @@ class AppletChoice(Gtk.Box):
 
     def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
         app = self.get_root().get_application()
-        print(self.AppletClass.name)
         app.drags[id(self)] = self.AppletClass
         value = GObject.Value()
         value.init(GObject.TYPE_UINT64)
         value.set_uint64(id(self))
-        print(value)
         return Gdk.ContentProvider.new_for_value(value)
 
     def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
-        paintable = Gtk.WidgetPaintable.new(self).get_current_image()
+        paintable = Gtk.WidgetPaintable.new(self.icon)
         source.set_icon(paintable, 0, 0)
 
 

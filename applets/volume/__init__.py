@@ -28,7 +28,7 @@ import panorama_panel
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, Gio
 
 import asyncio
 import pulsectl
@@ -37,6 +37,7 @@ import pulsectl_asyncio
 class Volume(panorama_panel.Applet):
     name = "Volume"
     description = "Volume applet"
+    icon = Gio.ThemedIcon.new("audio-speakers")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__()

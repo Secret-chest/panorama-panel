@@ -147,6 +147,7 @@ class MenuItemButton(Gtk.Button):
 class SearchMenu(panorama_panel.Applet):
     name = "Searchable menu"
     description = "Flowbox app menu"
+    icon = Gio.ThemedIcon.new("start-here")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__()

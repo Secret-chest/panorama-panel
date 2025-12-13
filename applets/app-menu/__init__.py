@@ -71,6 +71,7 @@ _ = lambda x: locale.dgettext("panorama-app-menu", x)
 class AppMenu(panorama_panel.Applet):
     name = _("App menu")
     description = _("Show apps installed on your system, grouped by category")
+    icon = Gio.ThemedIcon.new("start-here")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)

@@ -137,6 +137,7 @@ class StatusIcon(Gtk.MenuButton):
 class IndicatorApplet(panorama_panel.Applet):
     name = _("Indicators")
     description = _("Show application status icons")
+    icon = Gio.ThemedIcon.new("dialog-warning")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config or {})

@@ -49,6 +49,7 @@ class ClockOptions(Gtk.Window):
 class ClockApplet(panorama_panel.Applet):
     name = _("Clock")
     description = _("Read the current time and date")
+    icon = Gio.ThemedIcon.new("preferences-system-time")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)

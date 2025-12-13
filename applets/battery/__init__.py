@@ -28,7 +28,7 @@ from pydbus import SystemBus, SessionBus
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, Gio
 
 
 module_directory = Path(__file__).resolve().parent
@@ -60,6 +60,7 @@ def get_battery_icon(fraction, charging):
 class BatteryMonitor(panorama_panel.Applet):
     name = _("Laptop battery")
     description = _("Check laptop battery charge")
+    icon = Gio.ThemedIcon.new("battery")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)

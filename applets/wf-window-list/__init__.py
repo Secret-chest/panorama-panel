@@ -416,6 +416,7 @@ class TooltipMedia(Gtk.Picture):
 class WFWindowList(panorama_panel.Applet):
     name = _("Wayfire window list")
     description = _("Traditional window list (for Wayfire and other wlroots compositors)")
+    icon = Gio.ThemedIcon.new("preferences-system-windows")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)

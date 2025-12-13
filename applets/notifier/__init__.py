@@ -28,7 +28,7 @@ from pydbus import SessionBus
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, Gio
 
 
 module_directory = Path(__file__).resolve().parent
@@ -186,6 +186,7 @@ class DetailedNotification(Gtk.ListBoxRow):
 class NotifierApplet(panorama_panel.Applet):
     name = _("Notification centre")
     description = _("Get desktop notifications")
+    icon = Gio.ThemedIcon.new("preferences-desktop-notifications")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config)
