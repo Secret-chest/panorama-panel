@@ -147,8 +147,8 @@ class IndicatorApplet(panorama_panel.Applet):
         super().shutdown(app)
         self.service.unexport(self.connection)
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config or {})
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config or {}, **kwargs)
         self.items = {}
         self.item_id = 0
 

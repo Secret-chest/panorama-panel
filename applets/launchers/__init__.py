@@ -32,8 +32,8 @@ class CommandButton(panorama_panel.Applet):
     description = "Run a command when clicked"
     icon = Gio.ThemedIcon.new("utilities-terminal")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config)
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
         if config is None:
             config = {}
         self.button = Gtk.Button()
@@ -64,8 +64,8 @@ class DesktopFileButton(panorama_panel.Applet):
     description = "Launch a desktop file when clicked"
     icon = Gio.ThemedIcon.new("applications-other")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config)
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
         if config is None:
             config = {}
         self.button = Gtk.Button()

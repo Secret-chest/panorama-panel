@@ -62,8 +62,8 @@ class BatteryMonitor(panorama_panel.Applet):
     description = _("Check laptop battery charge")
     icon = Gio.ThemedIcon.new("battery")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config)
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
         if config is None:
             config = {}
 

@@ -43,8 +43,8 @@ class ScreenBrightness(panorama_panel.Applet):
     name = _("Brightness")
     description = _("Control display brightness")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config)
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
         if config is None:
             config = {}
         self.icon = Gtk.Image.new_from_icon_name("display-brightness-symbolic")

@@ -183,8 +183,8 @@ class FileListingApplet(panorama_panel.Applet):
     description = _("View a nesting menu of your files")
     icon = Gio.ThemedIcon.new("system-file-manager")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config)
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
         if config is None:
             config = {}
         self.action_group = Gio.SimpleActionGroup()

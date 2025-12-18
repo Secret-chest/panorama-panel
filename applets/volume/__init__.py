@@ -39,8 +39,8 @@ class Volume(panorama_panel.Applet):
     description = "Volume applet"
     icon = Gio.ThemedIcon.new("audio-speakers")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__()
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(**kwargs)
         if config is None:
             config = {}
         self.popdown_after_manual = config.get("popdown_after_manual", 2000)

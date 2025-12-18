@@ -188,8 +188,8 @@ class NotifierApplet(panorama_panel.Applet):
     description = _("Get desktop notifications")
     icon = Gio.ThemedIcon.new("preferences-desktop-notifications")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
-        super().__init__(orientation=orientation, config=config)
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, application=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
         if config is None:
             config = {}
 
@@ -212,7 +212,20 @@ class NotifierApplet(panorama_panel.Applet):
         self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_UP_DOWN)
         self.stack.set_transition_duration(500)
         self.popover = Gtk.Popover()
-        self.notification_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self.application = application
+        if not hasattr(self.application, "notification_list"):
+            self.application.notification_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        else:
+            child = self.application.notification_list.get_first_child()
+            while child is not None:
+                self.notification_count += 1
+                child = child.get_next_sibling()
+            self.notification_count_label.set_text(locale.format_string("%d", self.notification_count))
+        print(self.application.notification_list)
+        self.notification_list = self.application.notification_list
+        if self.notification_list.get_parent() is not None:
+            self.notification_list.unparent()
+        print(self.notification_list, self.notification_list.get_parent())
         self.popover.set_child(self.notification_list)
         self.button.set_popover(self.popover)
         # TODO: support the other parameters; add a popover with a history
@@ -252,7 +265,7 @@ class NotifierApplet(panorama_panel.Applet):
         notification_info = DetailedNotification(self, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout, notification_id)
         self.notifications_by_id[notification_id] = notification_info
         self.notification_list.append(notification_info)
-        self.notification_count_label.set_text(locale.format_string('%d', self.notification_count + 1))
+        self.notification_count_label.set_text(locale.format_string("%d", self.notification_count + 1))
         self.notification_count += 1
         # TODO: notify that it was closed
 

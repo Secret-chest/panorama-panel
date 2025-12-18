@@ -364,7 +364,7 @@ class AppletArea(Gtk.Box):
     def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
         obj = self.get_root().get_application().drags[value]
         if isinstance(obj, type):
-            applet = obj()
+            applet = obj(orientation=self.get_orientation(), config=None, application=self.get_root().get_application())
             if self.get_root().get_application().edit_mode:
                 applet.make_draggable()
             else:
@@ -973,7 +973,7 @@ class PanoramaPanel(Gtk.Application):
                         item = list(applet.items())[0]
                         AppletClass = self.applets_by_name[item[0]]
                         options = item[1]
-                        applet_widget = AppletClass(orientation=panel.get_orientation(), config=options)
+                        applet_widget = AppletClass(orientation=panel.get_orientation(), config=options, application=self)
                         applet_widget.connect("config-changed", self.save_config)
                         applet_widget.set_panel_position(panel.position)
 
