@@ -48,6 +48,7 @@ class StatusNotifierService:
     """
 
     def __init__(self, applet: IndicatorApplet):
+        self.bus_id = None
         self.applet = applet
         self.xml = """
         <node>
@@ -59,13 +60,16 @@ class StatusNotifierService:
         self.iface_info = self.node_info.interfaces[0]
 
     def export(self, connection: Gio.DBusConnection):
-        connection.register_object(
+        self.bus_id = connection.register_object(
             "/StatusNotifierHost",
             self.iface_info,
             self.handle_method_call,
             None,
             None,
         )
+
+    def unexport(self, connection: Gio.DBusConnection):
+        connection.unregister_object(self.bus_id)
 
     def handle_method_call(self, conn, sender, obj_path, iface_name, method, params, invocation):
         # It has no methods
@@ -139,6 +143,10 @@ class IndicatorApplet(panorama_panel.Applet):
     description = _("Show application status icons")
     icon = Gio.ThemedIcon.new("dialog-warning")
 
+    def shutdown(self, app: Gtk.Application):
+        super().shutdown(app)
+        self.service.unexport(self.connection)
+
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None):
         super().__init__(orientation=orientation, config=config or {})
         self.items = {}
@@ -190,6 +198,17 @@ class IndicatorApplet(panorama_panel.Applet):
                 )
             except Exception as e:
                 print("Failed to register host:", e)
+
+            # Add the existing items
+            existing_items = self.watcher.call_sync(
+                    "org.freedesktop.DBus.Properties.Get",
+                    GLib.Variant("(ss)", ("org.kde.StatusNotifierWatcher", "RegisteredStatusNotifierItems")),
+                    Gio.DBusCallFlags.NONE,
+                    -1,
+                    None
+            )
+            for item in existing_items[0]:
+                self.on_item_registered(item)
 
             # Watch for new items
             self.connection.signal_subscribe(

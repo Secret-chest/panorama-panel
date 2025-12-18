@@ -925,7 +925,6 @@ class PanoramaPanel(Gtk.Application):
 
     def generate_panels(self, output_name):
         print("Generating panels...", file=sys.stderr)
-        self.exit_all_applets()
 
         for i, monitor in enumerate(self.monitors):
             geometry = monitor.get_geometry()
@@ -933,6 +932,12 @@ class PanoramaPanel(Gtk.Application):
 
         for panel in self.panels:
             if panel.monitor_name == output_name:
+                for area in (panel.left_area, panel.centre_area, panel.right_area):
+                    applet = area.get_first_child()
+                    while applet is not None:
+                        applet.shutdown(self)
+
+                        applet = applet.get_next_sibling()
                 panel.destroy()
         with open(get_config_file(), "r") as config_file:
             yaml_loader = yaml.YAML(typ="rt")
