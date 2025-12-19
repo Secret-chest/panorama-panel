@@ -205,7 +205,7 @@ class FileListingApplet(panorama_panel.Applet):
             self.inner_box.append(Gtk.Label.new(config["label"]))
 
         self.button.set_always_show_arrow(True)
-        self.popover = Gtk.PopoverMenu(flags=Gtk.PopoverMenuFlags.NESTED, has_arrow=False)
+        self.popover = Gtk.PopoverMenu(flags=Gtk.PopoverMenuFlags.NESTED, has_arrow=False, halign=Gtk.Align.START)
         self.actions = {}
         self.container_menu = Gio.Menu()
         self.options_section = Gio.Menu()

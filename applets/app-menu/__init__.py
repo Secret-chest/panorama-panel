@@ -201,7 +201,7 @@ class AppMenu(panorama_panel.Applet):
                 apps_by_category["Other"].append(app)
 
         for apps in apps_by_category.values():
-            apps.sort(key=lambda app: app.get_display_name())
+            apps.sort(key=lambda app: GLib.utf8_collate_key_for_filename(app.get_display_name(), len(app.get_display_name())))
 
         for category, info in self.category_mappings.items():
             if apps_by_category[category]:

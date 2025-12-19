@@ -221,11 +221,9 @@ class NotifierApplet(panorama_panel.Applet):
                 self.notification_count += 1
                 child = child.get_next_sibling()
             self.notification_count_label.set_text(locale.format_string("%d", self.notification_count))
-        print(self.application.notification_list)
         self.notification_list = self.application.notification_list
         if self.notification_list.get_parent() is not None:
             self.notification_list.unparent()
-        print(self.notification_list, self.notification_list.get_parent())
         self.popover.set_child(self.notification_list)
         self.button.set_popover(self.popover)
         panorama_panel.track_popover(self.popover)
