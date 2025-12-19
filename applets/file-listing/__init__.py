@@ -221,6 +221,7 @@ class FileListingApplet(panorama_panel.Applet):
 
         self.popover.set_menu_model(self.menu)
         self.button.set_popover(self.popover)
+        panorama_panel.track_popover(self.popover)
 
         self.open_action = Gio.SimpleAction(name="open", parameter_type=GLib.VariantType("s"))
         self.open_action.connect("activate", self.open_file)

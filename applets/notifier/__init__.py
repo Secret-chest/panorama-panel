@@ -228,6 +228,7 @@ class NotifierApplet(panorama_panel.Applet):
         print(self.notification_list, self.notification_list.get_parent())
         self.popover.set_child(self.notification_list)
         self.button.set_popover(self.popover)
+        panorama_panel.track_popover(self.popover)
         # TODO: support the other parameters; add a popover with a history
         self.append(self.button)
 

@@ -67,6 +67,7 @@ class Volume(panorama_panel.Applet):
         self.volume_popover = Gtk.Popover()
         self.volume_popover.set_child(self.volume_scale)
         self.menu_button.set_popover(self.volume_popover)
+        panorama_panel.track_popover(self.volume_popover)
         self.menu_button.set_has_frame(False)
         self.button_content = Gtk.Box(orientation=self.get_orientation())
         self.icon = Gtk.Image(pixel_size=self.icon_size)

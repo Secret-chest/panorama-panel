@@ -75,8 +75,6 @@ class AppMenu(panorama_panel.Applet):
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
         super().__init__(orientation=orientation, config=config, **kwargs)
-        locale.bindtextdomain("panorama-app-menu", module_directory / "locale")
-        _ = lambda x: locale.dgettext("panorama-app-menu", x)
         if config is None:
             config = {}
 
@@ -129,10 +127,11 @@ class AppMenu(panorama_panel.Applet):
         self.options_window = None
 
     def add_trigger_to_app(self):
-        app: Gtk.Application = self.get_root().get_application()
-        action = Gio.SimpleAction.new(self.trigger_name, None)
-        action.connect("activate", lambda *args: self.button.popup())
-        app.add_action(action)
+        if self.trigger_name:
+            app: Gtk.Application = self.get_root().get_application()
+            action = Gio.SimpleAction.new(self.trigger_name, None)
+            action.connect("activate", lambda *args: self.button.popup())
+            app.add_action(action)
 
     def launch_app(self, action, id: GLib.Variant):
         app = self.apps_by_id[int(id.get_string())]

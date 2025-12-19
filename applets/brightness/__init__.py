@@ -55,6 +55,7 @@ class ScreenBrightness(panorama_panel.Applet):
         self.box = Gtk.Box()
         self.popover.set_child(self.box)
         self.button.set_popover(self.popover)
+        panorama_panel.track_popover(self.popover)
         self.bus = pydbus.SystemBus()
         self.login1 = self.bus.get("org.freedesktop.login1", "/org/freedesktop/login1")
         self.manager = self.bus.get("org.freedesktop.login1", "/org/freedesktop/login1")

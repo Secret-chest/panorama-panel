@@ -192,6 +192,7 @@ class SearchMenu(panorama_panel.Applet):
         self.popover.set_size_request(config.get("width", 400), -1)
         self.popover.connect("show", self.on_popover_popup)
         self.button.set_popover(self.popover)
+        panorama_panel.track_popover(self.popover)
         self.logout_ui = WayfireLogoutUI()
         self.populate_menu_entries()
         self.app_info_monitor = Gio.AppInfoMonitor.get()

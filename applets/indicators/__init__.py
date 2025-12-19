@@ -85,6 +85,7 @@ class StatusIcon(Gtk.MenuButton):
         self.set_child(self.icon)
         self.popover_menu = Gtk.PopoverMenu(flags=Gtk.PopoverMenuFlags.NESTED, has_arrow=False, halign=Gtk.Align.START)
         self.set_popover(self.popover_menu)
+        panorama_panel.track_popover(self.popover_menu)
 
         connection, _0, path = self.service.rpartition(":")
         self.menu = None

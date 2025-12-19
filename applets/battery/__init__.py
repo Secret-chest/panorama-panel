@@ -88,6 +88,7 @@ class BatteryMonitor(panorama_panel.Applet):
         self.popover.set_child(self.popover_content)
 
         self.button.set_popover(self.popover)
+        panorama_panel.track_popover(self.popover)
 
         self.update_batteries()
         GLib.timeout_add_seconds(config.get("refresh_interval", 10), self.update_batteries)
