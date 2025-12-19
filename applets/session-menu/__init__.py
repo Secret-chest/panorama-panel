@@ -96,17 +96,17 @@ class SessionMenu(panorama_panel.Applet):
 
         # Power menu
         self.power_menu = Gio.Menu()
-        self.power_menu.append(_("Shut down"), "applet.shutdown")
-        self.power_menu.append(_("Restart"), "applet.reboot")
-        self.power_menu.append(_("Hibernate"), "applet.hibernate")
-        self.power_menu.append(_("Suspend"), "applet.suspend")
+        self.power_menu.append(_("_Shut down"), "applet.shutdown")
+        self.power_menu.append(_("_Restart"), "applet.reboot")
+        self.power_menu.append(_("_Hibernate"), "applet.hibernate")
+        self.power_menu.append(_("Sus_pend"), "applet.suspend")
 
         # Session menu
         self.session_menu = Gio.Menu()
         if self.can_lock:
-            self.session_menu.append(_("Lock screen"), "applet.lock")
-        self.session_menu.append(_("Switch user"), "applet.switch-user")
-        self.session_menu.append(_("Log out"), "applet.logout")
+            self.session_menu.append(_("_Lock screen"), "applet.lock")
+        self.session_menu.append(_("Switch _user"), "applet.switch-user")
+        self.session_menu.append(_("Log _out"), "applet.logout")
 
         self.menu.append_section(None, self.session_menu)
         self.menu.append_section(None, self.power_menu)

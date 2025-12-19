@@ -1,0 +1,58 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-19 22:46+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: __init__.py:37
+msgid "Session menu"
+msgstr ""
+
+#: __init__.py:38
+msgid "Options for system power and the session"
+msgstr ""
+
+#: __init__.py:99
+msgid "_Shut down"
+msgstr ""
+
+#: __init__.py:100
+msgid "_Restart"
+msgstr ""
+
+#: __init__.py:101
+msgid "_Hibernate"
+msgstr ""
+
+#: __init__.py:102
+msgid "Sus_pend"
+msgstr ""
+
+#: __init__.py:107
+msgid "_Lock screen"
+msgstr ""
+
+#: __init__.py:108
+msgid "Switch _user"
+msgstr ""
+
+#: __init__.py:109
+msgid "Log _out"
+msgstr ""
+
+#: __init__.py:125
+msgid "Menu _options"
+msgstr ""
