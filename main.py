@@ -68,7 +68,8 @@ gtk = ffi.dlopen("libgtk-4.so.1")
 
 sys.path.insert(0, str((Path(__file__).parent / "shared").resolve()))
 
-locale.bindtextdomain("panorama-panel", "locale")
+module_directory = Path(__file__).resolve().parent
+locale.bindtextdomain("panorama-panel", str(module_directory / "locale"))
 locale.textdomain("panorama-panel")
 locale.setlocale(locale.LC_ALL)
 _ = locale.gettext
@@ -78,7 +79,6 @@ import panorama_panel
 import asyncio
 asyncio.set_event_loop_policy(GLibEventLoopPolicy())
 
-module_directory = Path(__file__).resolve().parent
 
 custom_css = """
 .panel-flash {
