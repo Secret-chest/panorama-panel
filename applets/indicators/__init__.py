@@ -30,13 +30,24 @@ CDLL("libdbusmenu-glib.so")
 gi.require_version("Dbusmenu", "0.4")
 
 import panorama_panel
-from gi.repository import Gtk, GLib, Gio
+from gi.repository import Gtk, GLib, Gio, Gdk
 
 from . import dbusmenu
 
 module_directory = Path(__file__).resolve().parent
 locale.bindtextdomain("panorama-indicator-applet", module_directory / "locale")
 _ = lambda x: locale.dgettext("panorama-indicator-applet", x)
+
+
+@Gtk.Template(filename=str(module_directory / "panorama-indicator-applet.ui"))
+class IndicatorOptions(Gtk.Window):
+    __gtype_name__ = "IndicatorOptions"
+    icon_size_adjustment = Gtk.Template.Child()
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.connect("close-request", lambda *args: self.destroy())
 
 
 class StatusNotifierService:
@@ -158,6 +169,23 @@ class IndicatorApplet(panorama_panel.Applet):
 
         self.icon_size = config.get("icon_size", 24)
 
+        self.context_menu = self.make_context_menu()
+        panorama_panel.track_popover(self.context_menu)
+
+        right_click_controller = Gtk.GestureClick()
+        right_click_controller.set_button(3)
+        right_click_controller.connect("pressed", self.show_context_menu)
+
+        self.add_controller(right_click_controller)
+
+        action_group = Gio.SimpleActionGroup()
+        options_action = Gio.SimpleAction.new("options", None)
+        options_action.connect("activate", self.show_options)
+        action_group.add_action(options_action)
+        self.insert_action_group("applet", action_group)
+
+        self.options_window = None
+
         self.connection = Gio.bus_get_sync(Gio.BusType.SESSION)
 
         # Make the host name unique
@@ -250,6 +278,43 @@ class IndicatorApplet(panorama_panel.Applet):
         if service in self.items:
             self.remove(self.items[service])
             del self.items[service]
+
+    def make_context_menu(self):
+        menu = Gio.Menu()
+        menu.append(_("Indicator _options"), "applet.options")
+        context_menu = Gtk.PopoverMenu(menu_model=menu, has_arrow=False, halign=Gtk.Align.START, flags=Gtk.PopoverMenuFlags.NESTED)
+        context_menu.set_parent(self)
+        return context_menu
+
+    def show_context_menu(self, gesture, n_presses, x, y):
+        rect = Gdk.Rectangle()
+        rect.x = int(x)
+        rect.y = int(y)
+        rect.width = 1
+        rect.height = 1
+
+        self.context_menu.set_pointing_to(rect)
+        self.context_menu.popup()
+
+    def show_options(self, _0=None, _1=None):
+        if self.options_window is None:
+            self.options_window = IndicatorOptions()
+            self.options_window.icon_size_adjustment.set_value(self.icon_size)
+            self.options_window.icon_size_adjustment.connect("value-changed", self.update_icon_size)
+
+            def reset_window(*args):
+                self.options_window = None
+
+            self.options_window.connect("close-request", reset_window)
+        self.options_window.present()
+
+    def update_icon_size(self, adjustment, *args):
+        self.icon_size = int(adjustment.get_value())
+        item = self.get_first_child()
+        while item is not None:
+            if isinstance(item, StatusIcon):
+                item.icon.set_pixel_size(self.icon_size)
+            item = item.get_next_sibling()
 
     def get_config(self):
         return {

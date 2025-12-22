@@ -69,6 +69,7 @@ panels:
         icon_size: 24
         low_threshold: 0.15
         critical_threshold: 0.05
+    - ScreenBrightness: {}
     - Volume:
         percentage_reveal: 1000
         popdown_after_manual: 2000

@@ -1,0 +1,42 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-21 23:38+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: __init__.py:154
+msgid "Indicators"
+msgstr ""
+
+#: __init__.py:155
+msgid "Show application status icons"
+msgstr ""
+
+#: __init__.py:284
+msgid "Indicator _options"
+msgstr ""
+
+#: panorama-indicator-applet.ui:7
+msgid "Indicator options"
+msgstr ""
+
+#: panorama-indicator-applet.ui:23
+msgid "Appearance"
+msgstr ""
+
+#: panorama-indicator-applet.ui:40
+msgid "Icon size"
+msgstr ""
