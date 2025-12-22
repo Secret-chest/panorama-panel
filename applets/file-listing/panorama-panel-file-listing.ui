@@ -1,0 +1,176 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.96.3 -->
+<interface domain="panorama-panel-file-listing">
+  <!-- interface-name panorama-panel-file-listing.ui -->
+  <requires lib="gtk" version="4.18"/>
+  <template class="FileListingOptions" parent="GtkWindow">
+    <property name="title" translatable="yes">File listing options</property>
+    <child>
+      <object class="GtkScrolledWindow">
+        <child>
+          <object class="GtkViewport">
+            <child>
+              <object class="GtkBox">
+                <property name="margin-bottom">32</property>
+                <property name="margin-end">32</property>
+                <property name="margin-start">32</property>
+                <property name="margin-top">32</property>
+                <property name="orientation">vertical</property>
+                <child>
+                  <object class="GtkFrame">
+                    <child>
+                      <object class="GtkListBox">
+                        <property name="selection-mode">none</property>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">4</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label" translatable="yes">Directory to show</property>
+                                    <property name="xalign">0.0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="root_button">
+                                    <property name="hexpand">True</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">4</property>
+                                <child>
+                                  <object class="GtkCheckButton" id="hidden_button">
+                                    <property name="label" translatable="yes">Show hidden files</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkFrame">
+                    <property name="label-widget">
+                      <object class="GtkLabel">
+                        <property name="label" translatable="yes">Appearance</property>
+                        <attributes>
+                          <attribute name="weight" value="bold"/>
+                        </attributes>
+                      </object>
+                    </property>
+                    <child>
+                      <object class="GtkListBox">
+                        <property name="selection-mode">none</property>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">vertical</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label" translatable="yes">Icon size</property>
+                                    <property name="xalign">0.0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <child>
+                                      <object class="GtkScale">
+                                        <property name="adjustment">
+                                          <object class="GtkAdjustment" id="icon_size_adjustment">
+                                            <property name="lower">8.0</property>
+                                            <property name="step-increment">1.0</property>
+                                            <property name="upper">96.0</property>
+                                            <property name="value">24.0</property>
+                                          </object>
+                                        </property>
+                                        <property name="hexpand">True</property>
+                                        <marks>
+                                          <mark position="bottom" value="16.0"/>
+                                          <mark position="bottom" value="24.0"/>
+                                          <mark value="32.0"/>
+                                          <mark value="48.0"/>
+                                          <mark value="64.0"/>
+                                          <mark value="96.0"/>
+                                        </marks>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkSpinButton">
+                                        <property name="adjustment">icon_size_adjustment</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">4</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label" translatable="yes">Icon name</property>
+                                    <property name="xalign">0.0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="icon_name_entry">
+                                    <property name="hexpand">True</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkListBoxRow">
+                            <property name="activatable">False</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">4</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label" translatable="yes">Label</property>
+                                    <property name="xalign">0.0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="label_entry">
+                                    <property name="hexpand">True</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>

@@ -315,6 +315,7 @@ class IndicatorApplet(panorama_panel.Applet):
             if isinstance(item, StatusIcon):
                 item.icon.set_pixel_size(self.icon_size)
             item = item.get_next_sibling()
+        self.emit("config-changed")
 
     def get_config(self):
         return {

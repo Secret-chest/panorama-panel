@@ -2,5 +2,5 @@
 <!DOCTYPE cambalache-project SYSTEM "cambalache-project.dtd">
 <!-- Created with Cambalache 0.96.3 -->
 <cambalache-project version="0.96.0" target_tk="gtk-4.0">
-  <ui template-class="IndicatorOptions" filename="panorama-indicator-applet.ui" sha256="b09983dfb2da883c7bb315cd5a978de96b3b3442c2f19a7b3c27017f768a122c"/>
+  <ui template-class="IndicatorOptions" filename="panorama-indicator-applet.ui" sha256="091a2ab68440436c80171647b68f31ae41f8c955be3f21778fd3b2e051ef7997"/>
 </cambalache-project>

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<!DOCTYPE cambalache-project SYSTEM "cambalache-project.dtd">
+<!-- Created with Cambalache 0.96.3 -->
+<cambalache-project version="0.96.0" target_tk="gtk-4.0">
+  <ui template-class="FileListingOptions" filename="panorama-panel-file-listing.ui" sha256="15b87b4d930d59ae42b442d375692b6f60591af4ea474810381de6b212a12252"/>
+</cambalache-project>

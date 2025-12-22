@@ -1,0 +1,62 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-22 23:57+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: __init__.py:145 __init__.py:250
+msgid "Open directory"
+msgstr ""
+
+#: __init__.py:214
+msgid "File listing"
+msgstr ""
+
+#: __init__.py:215
+msgid "View a nesting menu of your files"
+msgstr ""
+
+#: __init__.py:313
+msgid "File menu _options"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:7
+msgid "File listing options"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:32
+msgid "Directory to show"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:53
+msgid "Show hidden files"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:68
+msgid "Appearance"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:85
+msgid "Icon size"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:131
+msgid "Icon name"
+msgstr ""
+
+#: panorama-panel-file-listing.ui:152
+msgid "Label"
+msgstr ""

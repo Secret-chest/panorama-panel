@@ -31,6 +31,35 @@ locale.bindtextdomain("panorama-panel-file-listing", module_directory / "locale"
 _ = lambda x: locale.dgettext("panorama-panel-file-listing", x)
 
 
+@Gtk.Template(filename=str(module_directory / "panorama-panel-file-listing.ui"))
+class FileListingOptions(Gtk.Window):
+    __gtype_name__ = "FileListingOptions"
+    icon_size_adjustment: Gtk.Adjustment = Gtk.Template.Child()
+    icon_name_entry: Gtk.Entry = Gtk.Template.Child()
+    label_entry: Gtk.Label = Gtk.Template.Child()
+    hidden_button: Gtk.CheckButton = Gtk.Template.Child()
+    root_button: Gtk.Button = Gtk.Template.Child()
+
+    @GObject.Signal(arg_types=(str,))
+    def new_path(self, path):
+        self.root_button.set_label(path)
+
+    def open_done(self, browser, result, *args):
+        self.emit("new_path", browser.select_folder_finish(result).get_path())
+
+    def show_browser(self, button):
+        browser = Gtk.FileDialog()
+
+        browser.select_folder(self, None, self.open_done)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.root_button.connect("clicked", self.show_browser)
+
+        self.connect("close-request", lambda *args: self.destroy())
+
+
 class FileMenuAttributeIter(Gio.MenuAttributeIter, GObject.Object):
     def __init__(self, attributes: dict, **kwargs):
         GObject.Object.__init__(self, **kwargs)
@@ -185,8 +214,11 @@ class FileListingApplet(panorama_panel.Applet):
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
         super().__init__(orientation=orientation, config=config, **kwargs)
+        locale.bindtextdomain("panorama-panel-file-listing", module_directory / "locale")
+        _ = lambda x: locale.dgettext("panorama-panel-file-listing", x)
         if config is None:
             config = {}
+        self.options_window = None
         self.action_group = Gio.SimpleActionGroup()
         self.directory = Path(config.get("directory", "~")).expanduser().resolve()
         self.button = Gtk.MenuButton()
@@ -199,8 +231,10 @@ class FileListingApplet(panorama_panel.Applet):
         self.show_hidden = config.get("show_hidden", False)
         self.icon_size = config.get("icon_size", 24)
         self.label = config.get("label")
+        self.icon = None
         if config.get("icon_name"):
-            self.inner_box.append(Gtk.Image(icon_name=config["icon_name"], pixel_size=config.get("icon_size", 24)))
+            self.icon = Gtk.Image(icon_name=config["icon_name"], pixel_size=config.get("icon_size", 24))
+            self.inner_box.append(self.icon)
         if config.get("label"):
             self.inner_box.append(Gtk.Label.new(config["label"]))
 
@@ -219,7 +253,7 @@ class FileListingApplet(panorama_panel.Applet):
         self.container_menu.append_section(None, self.menu)
         self.container_menu.file_list = self.menu
 
-        self.popover.set_menu_model(self.menu)
+        self.popover.set_menu_model(self.container_menu)
         self.button.set_popover(self.popover)
         panorama_panel.track_popover(self.popover)
 
@@ -233,8 +267,21 @@ class FileListingApplet(panorama_panel.Applet):
         self.action_group.add_action(self.submenu_action)
         self.insert_action_group("applet", self.action_group)
 
-        self.popover.connect("realize", lambda *args: self.menu.generate())
-        self.popover.connect("unrealize", lambda *args: self.menu.prune())
+        self.popover.connect("show", lambda *args: self.menu.generate())
+        self.popover.connect("hide", lambda *args: self.menu.prune())
+
+        self.context_menu = self.make_context_menu()
+        panorama_panel.track_popover(self.context_menu)
+
+        right_click_controller = Gtk.GestureClick()
+        right_click_controller.set_button(3)
+        right_click_controller.connect("pressed", self.show_context_menu)
+
+        self.add_controller(right_click_controller)
+
+        options_action = Gio.SimpleAction.new("options", None)
+        options_action.connect("activate", self.show_options)
+        self.action_group.add_action(options_action)
 
     def new_action(self, action_id):
         action = Gio.SimpleAction(name=f"submenu-status-{action_id.hexdigest()}", state=GLib.Variant("b", False))
@@ -257,6 +304,72 @@ class FileListingApplet(panorama_panel.Applet):
             action.submenu.generate()
         else:
             action.submenu.prune()
+
+    def make_context_menu(self):
+        menu = Gio.Menu()
+        menu.append(_("File menu _options"), "applet.options")
+        context_menu = Gtk.PopoverMenu(menu_model=menu, has_arrow=False, halign=Gtk.Align.START, flags=Gtk.PopoverMenuFlags.NESTED)
+        context_menu.set_parent(self)
+        return context_menu
+
+    def show_context_menu(self, gesture, n_presses, x, y):
+        rect = Gdk.Rectangle()
+        rect.x = int(x)
+        rect.y = int(y)
+        rect.width = 1
+        rect.height = 1
+
+        self.context_menu.set_pointing_to(rect)
+        self.context_menu.popup()
+
+    def update_icon_size(self, adjustment, *args):
+        self.icon_size = int(adjustment.get_value())
+        if self.icon is not None:
+            self.icon.set_pixel_size(self.icon_size)
+        self.emit("config-changed")
+
+    def show_options(self, _0=None, _1=None):
+        if self.options_window is None:
+            self.options_window = FileListingOptions()
+            # Setting the icon size
+            self.options_window.icon_size_adjustment.set_value(self.icon_size)
+            self.options_window.icon_size_adjustment.connect("value-changed", self.update_icon_size)
+
+            def reset_window(*args):
+                self.options_window = None
+
+            self.options_window.connect("close-request", reset_window)
+            # Setting the path
+            self.options_window.connect("new_path", self.set_path)
+            self.options_window.root_button.set_label(str(self.directory))
+            # Setting whether to show hidden files
+            self.options_window.hidden_button.set_active(self.show_hidden)
+            self.options_window.hidden_button.connect("toggled", self.set_show_hidden)
+            # Setting the icon name and label
+            self.options_window.icon_name_entry.connect("changed", self.update_button_content)
+            self.options_window.label_entry.connect("changed", self.update_button_content)
+        self.options_window.present()
+
+    def set_path(self, options_window, path):
+        self.menu.root = self.directory = Path(path)
+        self.emit("config-changed")
+
+    def update_button_content(self, *args):
+        if self.options_window:
+            self.icon = None
+            icon_name = self.options_window.icon_name_entry.get_text()
+            label = self.options_window.label_entry.get_text()
+            while self.inner_box.get_first_child():
+                self.inner_box.remove(self.inner_box.get_first_child())
+            if icon_name:
+                self.icon = Gtk.Image(icon_name=icon_name, pixel_size=self.icon_size)
+                self.inner_box.append(self.icon)
+            if label:
+                self.inner_box.append(Gtk.Label.new(label))
+
+    def set_show_hidden(self, checkbutton):
+        self.menu.show_hidden = self.show_hidden = checkbutton.get_active()
+        self.emit("config-changed")
 
     def get_config(self):
         return {

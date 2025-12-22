@@ -69,7 +69,8 @@ panels:
         icon_size: 24
         low_threshold: 0.15
         critical_threshold: 0.05
-    - ScreenBrightness: {}
+    - ScreenBrightness:
+        icon_size: 24
     - Volume:
         percentage_reveal: 1000
         popdown_after_manual: 2000
@@ -82,7 +83,9 @@ panels:
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
     - SessionMenu:
-        lock_command: gtklock
+        trigger_name: system-menu
+        icon_name: system-shutdown-symbolic
+        icon_size: 24
 - position: bottom
   monitor: eDP-1
   size: 40
