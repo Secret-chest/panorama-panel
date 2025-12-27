@@ -193,7 +193,7 @@ class WindowButton(Gtk.ToggleButton):
         self.set_hexpand(True)
         self.set_vexpand(True)
 
-        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE, propagation_phase=Gtk.PropagationPhase.CAPTURE)
         self.drag_source.connect("prepare", self.provide_drag_data)
         self.drag_source.connect("drag-begin", self.drag_begin)
         self.drag_source.connect("drag-cancel", self.drag_cancel)
