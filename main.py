@@ -379,7 +379,7 @@ class AppletArea(Gtk.Box):
         child = self.get_first_child()
         while child:
             allocation = child.get_allocation()
-            child_x, child_y = self.translate_coordinates(self, 0, 0)
+            child_x, child_y = child.translate_coordinates(self, 0, 0)
             if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
                 midpoint = child_x + allocation.width / 2
                 if x < midpoint:
