@@ -65,7 +65,7 @@ class SimpleWeatherApplet(panorama_panel.Applet):
     icon = Gio.ThemedIcon.new("weather-overcast")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
-        super().__init__(orientation=orientation, spacing=4, config=config, **kwargs)
+        super().__init__(orientation=orientation, spacing=4, margin_start=4, margin_end=4, config=config, **kwargs)
         if config is None:
             config = {}
         self.icon = Gtk.Image(pixel_size=config.get("icon_size", 24))
