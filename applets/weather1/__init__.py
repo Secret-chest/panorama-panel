@@ -36,7 +36,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gio, Gdk
 
 
-weather_location = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "weather"
+weather_location = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "owf"
 
 
 custom_css = """
