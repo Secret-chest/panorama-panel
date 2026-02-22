@@ -327,6 +327,10 @@ class AppletListing(Gtk.Window):
     def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
         # Applet deletion
         applet = self.get_root().get_application().drags[value]
+
+        if not isinstance(applet, panorama_panel.Applet):
+            return False
+
         old_area: AppletArea = applet.get_parent()
         if old_area:
             old_area.remove(applet)
@@ -370,8 +374,10 @@ class AppletArea(Gtk.Box):
             else:
                 applet.restore_drag()
             applet.set_opacity(0.75 if value else 1)
-        else:
+        elif isinstance(obj, panorama_panel.Applet):
             applet = obj
+        else:
+            return False
         old_area: AppletArea = applet.get_parent()
         if old_area:
             old_area.remove(applet)
