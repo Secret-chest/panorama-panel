@@ -269,7 +269,6 @@ class WindowButton(Gtk.ToggleButton):
             return
         message = self.window_list.get_msg_template("live_previews/release_output")
         self.wf_sock.send_json(message)
-        self.window_list.set_live_preview_output(None)
 
     def show_menu(self, gesture, n_presses, x, y):
         if self.window_list.live_preview_tooltips:
@@ -607,7 +606,6 @@ class WFWindowList(panorama_panel.Applet):
         return self.output
 
     def wl_output_enter(self, output, name):
-        self.set_live_preview_output(None)
         if name.startswith("live-preview"):
             self.set_live_preview_output(output)
             return

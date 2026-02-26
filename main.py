@@ -777,6 +777,7 @@ class PanoramaPanel(Gtk.Application):
         self.applets_window = None
         self.edit_mode = False
         self.output_proxies = []
+        self.live_preview_output = None
         self.drags = {}
         self.wl_output_ids = set()
         self.started = False
@@ -905,6 +906,8 @@ class PanoramaPanel(Gtk.Application):
                 self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
                 self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
                 self.wl_display.roundtrip()
+            else:
+                self.live_preview_output = output
             print(f"Monitor {output.name} ({interface}) connected", file=sys.stderr)
         elif interface == "wl_seat":
             self.wl_seat = registry.bind(name, WlSeat, version)
@@ -988,6 +991,7 @@ class PanoramaPanel(Gtk.Application):
                 panel.present()
                 panel.realize()
                 panel.monitor_name = my_monitor.get_connector()
+                panel.wl_output_enter(self.live_preview_output, self.live_preview_output.name)
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
