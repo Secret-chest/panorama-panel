@@ -991,7 +991,8 @@ class PanoramaPanel(Gtk.Application):
                 panel.present()
                 panel.realize()
                 panel.monitor_name = my_monitor.get_connector()
-                panel.wl_output_enter(self.live_preview_output, self.live_preview_output.name)
+                if self.live_preview_output:
+                    panel.wl_output_enter(self.live_preview_output, self.live_preview_output.name)
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
