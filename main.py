@@ -782,7 +782,6 @@ class PanoramaPanel(Gtk.Application):
         self.wl_output_ids = set()
         self.started = False
         self.all_handles: set[ZwlrForeignToplevelHandleV1] = set()
-        self.obsolete_handles: set[ZwlrForeignToplevelHandleV1] = set()
 
         self.add_main_option(
             "trigger",
@@ -817,43 +816,36 @@ class PanoramaPanel(Gtk.Application):
         handle.dispatcher["closed"] = self.on_closed
 
     def on_output_enter(self, handle, output):
-        if handle in self.obsolete_handles:
-            return
         for panel in self.panels:
             panel.foreign_toplevel_output_enter(handle, output)
 
     def on_output_leave(self, handle, output):
-        if handle in self.obsolete_handles:
-            return
         for panel in self.panels:
             panel.foreign_toplevel_output_leave(handle, output)
 
     def on_title_changed(self, handle, title):
-        if handle in self.obsolete_handles:
-            return
         for panel in self.panels:
             panel.foreign_toplevel_title(handle, title)
 
     def on_app_id_changed(self, handle, app_id):
-        if handle in self.obsolete_handles:
-            return
         for panel in self.panels:
             panel.foreign_toplevel_app_id(handle, app_id)
 
     def on_state_changed(self, handle, state):
-        if handle in self.obsolete_handles:
-            return
         for panel in self.panels:
             panel.foreign_toplevel_state(handle, state)
 
     def on_closed(self, handle):
-        if handle in self.obsolete_handles:
-            return
         for panel in self.panels:
             panel.foreign_toplevel_closed(handle)
+        handle.destroy()
+        self.all_handles.discard(handle)
 
     def foreign_toplevel_refresh(self):
-        self.obsolete_handles = self.all_handles.copy()
+        for handle in self.all_handles:
+            handle.destroy()
+
+        self.all_handles = set()
 
         for panel in self.panels:
             panel.foreign_toplevel_refresh()
@@ -939,6 +931,7 @@ class PanoramaPanel(Gtk.Application):
             geometry = monitor.get_geometry()
             print(f"Monitor {i}: {geometry.width}x{geometry.height} at {geometry.x},{geometry.y}")
 
+        new_panels = []
         for panel in self.panels:
             if panel.monitor_name == output_name:
                 for area in (panel.left_area, panel.centre_area, panel.right_area):
@@ -948,6 +941,9 @@ class PanoramaPanel(Gtk.Application):
 
                         applet = applet.get_next_sibling()
                 panel.destroy()
+            else:
+                new_panels.append(panel)
+        self.panels = new_panels
         with open(get_config_file(), "r") as config_file:
             yaml_loader = yaml.YAML(typ="rt")
             yaml_file = yaml_loader.load(config_file)

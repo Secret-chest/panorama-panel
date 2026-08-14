@@ -54,7 +54,7 @@ panels:
         icon_size: 24
     - DesktopFileButton:
         desktop_file:
-        app_id: org.gnome.Terminal.desktop
+        app_id: xfce4-terminal.desktop
         icon_size: 24
     - DesktopFileButton:
         desktop_file:
@@ -95,7 +95,7 @@ panels:
   applets:
     left:
     - WFWindowList:
-        max_button_width: 256.0
+        max_button_width: 256
         show_only_this_wf_workspace: true
         show_only_this_output: true
     centre: []
@@ -106,3 +106,4 @@ panels:
         icon_size: 24
         label:
         show_hidden: false
+
