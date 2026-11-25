@@ -79,7 +79,6 @@ _ = locale.gettext
 import panorama_panel
 
 import asyncio
-asyncio.set_event_loop_policy(GLibEventLoopPolicy())
 
 
 custom_css = """
@@ -1010,4 +1009,5 @@ class PanoramaPanel(Gtk.Application):
 
 if __name__ == "__main__":
     app = PanoramaPanel()
-    app.run(sys.argv)
+    with gi.events.GLibEventLoopPolicy():
+        app.run(sys.argv)
