@@ -1,7 +1,7 @@
 """
 Panorama panel: traditional desktop panel using Wayland layer-shell
 protocol.
-Copyright 2025, roundabout-host.com <vlad@roundabout-host.com>
+Copyright 2025-2026, pan.gl <vlad@pan.gl>
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public Licence as published by
@@ -56,7 +56,7 @@ gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, GLib, Gtk4LayerShell, Gdk, Gio, GObject, Pango
 from gi.events import GLibEventLoopPolicy
 
-from panel_configurator import PanelConfigurator
+from panel_configurator import PanelConfigurator, PanelManager, AppletListing
 
 import ctypes
 from cffi import FFI
@@ -98,158 +98,6 @@ custom_css = """
     }
 }
 """
-
-css_provider = Gtk.CssProvider()
-css_provider.load_from_data(custom_css)
-Gtk.StyleContext.add_provider_for_display(
-    Gdk.Display.get_default(),
-    css_provider,
-    100
-)
-
-PANEL_POSITIONS_HUMAN = {
-    Gtk.PositionType.TOP: "top",
-    Gtk.PositionType.BOTTOM: "bottom",
-    Gtk.PositionType.LEFT: "left",
-    Gtk.PositionType.RIGHT: "right",
-}
-
-
-@Gtk.Template(filename=str(module_directory / "panel-manager.ui"))
-class PanelManager(Gtk.Window):
-    __gtype_name__ = "PanelManager"
-
-    panel_editing_switch: Gtk.Switch = Gtk.Template.Child()
-    panel_stack: Gtk.Stack = Gtk.Template.Child()
-    current_panel: typing.Optional[Panel] = None
-
-    def __init__(self, application: Gtk.Application, **kwargs):
-        super().__init__(application=application, **kwargs)
-
-        self.connect("close-request", lambda *args: self.destroy())
-
-        action_group = Gio.SimpleActionGroup()
-
-        self.next_panel_action = Gio.SimpleAction(name="next-panel")
-        action_group.add_action(self.next_panel_action)
-        self.next_panel_action.connect("activate", lambda *args: self.panel_stack.set_visible_child(self.panel_stack.get_visible_child().get_next_sibling()))
-
-        self.previous_panel_action = Gio.SimpleAction(name="previous-panel")
-        action_group.add_action(self.previous_panel_action)
-        self.previous_panel_action.connect("activate", lambda *args: self.panel_stack.set_visible_child(self.panel_stack.get_visible_child().get_prev_sibling()))
-
-        self.insert_action_group("win", action_group)
-        if isinstance(self.get_application(), PanoramaPanel):
-            self.panel_editing_switch.set_active(application.edit_mode)
-        self.panel_editing_switch.connect("state-set", self.set_edit_mode)
-
-        self.connect("close-request", lambda *args: self.unflash_old_panel())
-        self.connect("close-request", lambda *args: self.destroy())
-
-        if isinstance(self.get_application(), PanoramaPanel):
-            app: PanoramaPanel = self.get_application()
-            for panel in app.panels:
-                configurator = PanelConfigurator(panel)
-                self.panel_stack.add_child(configurator)
-                configurator.monitor_number_adjustment.set_upper(len(app.monitors))
-
-        self.panel_stack.set_visible_child(self.panel_stack.get_first_child())
-        self.panel_stack.connect("notify::visible-child", self.set_visible_panel)
-        self.panel_stack.notify("visible-child")
-
-    def unflash_old_panel(self):
-        if self.current_panel:
-            for area in (self.current_panel.left_area, self.current_panel.centre_area, self.current_panel.right_area):
-                area.unflash()
-
-    def set_visible_panel(self, stack: Gtk.Stack, pspec: GObject.ParamSpec):
-        self.unflash_old_panel()
-
-        panel: Panel = stack.get_visible_child().panel
-
-        self.current_panel = panel
-        self.next_panel_action.set_enabled(stack.get_visible_child().get_next_sibling() is not None)
-        self.previous_panel_action.set_enabled(stack.get_visible_child().get_prev_sibling() is not None)
-
-        # Start an animation to show the user what panel is being edited
-        for area in (panel.left_area, panel.centre_area, panel.right_area):
-            area.flash()
-
-    def set_edit_mode(self, switch, value):
-        if isinstance(self.get_application(), PanoramaPanel):
-            self.get_application().set_edit_mode(value)
-
-    @Gtk.Template.Callback()
-    def save_settings(self, *args):
-        if isinstance(self.get_application(), PanoramaPanel):
-            self.get_application().save_config()
-
-
-class AppletChoice(Gtk.Box):
-    def __init__(self, applet_class, **kwargs):
-        super().__init__(**kwargs, orientation=Gtk.Orientation.VERTICAL)
-
-        self.label = Gtk.Label(label=applet_class.name, halign=Gtk.Align.CENTER, xalign=0.5, wrap_mode=Pango.WrapMode.WORD)
-        self.icon = Gtk.Image(gicon=applet_class.icon, icon_size=Gtk.IconSize.LARGE, halign=Gtk.Align.CENTER, hexpand=False)
-        self.append(self.icon)
-        self.append(self.label)
-        self.AppletClass = applet_class
-
-        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.COPY)
-        self.add_controller(self.drag_source)
-        self.drag_source.connect("prepare", self.provide_drag_data)
-        self.drag_source.connect("drag-begin", self.drag_begin)
-
-    def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
-        app = self.get_root().get_application()
-        app.drags[id(self)] = self.AppletClass
-        value = GObject.Value()
-        value.init(GObject.TYPE_UINT64)
-        value.set_uint64(id(self))
-        return Gdk.ContentProvider.new_for_value(value)
-
-    def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
-        paintable = Gtk.WidgetPaintable.new(self.icon)
-        source.set_icon(paintable, 0, 0)
-
-
-@Gtk.Template(filename=str(module_directory / "applet-listing.ui"))
-class AppletListing(Gtk.Window):
-    __gtype_name__ = "AppletListing"
-
-    flowbox: Gtk.FlowBox = Gtk.Template.Child()
-
-    def __init__(self, application: PanoramaPanel, **kwargs):
-        super().__init__(application=application, **kwargs)
-
-        self.connect("close-request", lambda *args: self.destroy())
-
-        for class_name, applet in sorted(application.applets_by_name.items(), key=lambda x: x[0]):
-            applet_widget = AppletChoice(applet)
-            self.flowbox.append(applet_widget)
-
-        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
-        self.drop_target.set_gtypes([GObject.TYPE_UINT64])
-        self.drop_target.connect("drop", self.drop_applet)
-        self.add_controller(self.drop_target)
-
-    def drop_applet(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        # Applet deletion
-        applet = self.get_root().get_application().drags[value]
-
-        if not isinstance(applet, panorama_panel.Applet):
-            return False
-
-        old_area: AppletArea = applet.get_parent()
-        if old_area:
-            old_area.remove(applet)
-
-        del applet
-
-        self.get_root().get_application().drags.pop(value)
-        self.get_root().get_application().save_config()
-
-        return True
 
 
 def get_applet_directories():
@@ -419,6 +267,15 @@ class Panel(Gtk.Window):
         applets_action.connect("activate", self.show_applets)
         action_group.add_action(applets_action)
         self.insert_action_group("panel", action_group)
+
+    def shutdown(self):
+        for area in (self.left_area, self.centre_area, self.right_area):
+            applet = area.get_first_child()
+            while applet is not None:
+                applet.shutdown(self)
+
+                applet = applet.get_next_sibling()
+        self.destroy()
 
     def reset_margins(self):
         for edge in POSITION_TO_LAYER_SHELL_EDGE.values():
@@ -691,6 +548,8 @@ class PanoramaPanel(Gtk.Application):
         self.wl_output_ids = set()
         self.started = False
         self.all_handles: set[ZwlrForeignToplevelHandleV1] = set()
+        self.foreign_toplevel_manager_id = None
+        self.foreign_toplevel_version = None
 
         self.add_main_option(
             "trigger",
@@ -843,13 +702,7 @@ class PanoramaPanel(Gtk.Application):
         new_panels = []
         for panel in self.panels:
             if panel.monitor_name == output_name:
-                for area in (panel.left_area, panel.centre_area, panel.right_area):
-                    applet = area.get_first_child()
-                    while applet is not None:
-                        applet.shutdown(self)
-
-                        applet = applet.get_next_sibling()
-                panel.destroy()
+                panel.shutdown()
             else:
                 new_panels.append(panel)
         self.panels = new_panels
@@ -899,14 +752,18 @@ class PanoramaPanel(Gtk.Application):
                 if self.live_preview_output:
                     panel.wl_output_enter(self.live_preview_output, self.live_preview_output.name)
 
-    def do_startup(self):
-        Gtk.Application.do_startup(self)
+    def set_css(self):
+        css_provider = Gtk.CssProvider()
+        css_provider.load_from_data(custom_css)
+        Gtk.StyleContext.add_provider_for_display(
+                Gdk.Display.get_default(),
+                css_provider,
+                100
+        )
 
-        ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
-        ctypes.pythonapi.PyCapsule_GetPointer.argtypes = (ctypes.py_object,)
-
+    def make_applets_by_name(self):
         all_applets = list(
-            chain.from_iterable(load_packages_from_dir(d) for d in get_applet_directories()))
+                chain.from_iterable(load_packages_from_dir(d) for d in get_applet_directories()))
         print("Applets:")
         subclasses = get_all_subclasses(panorama_panel.Applet)
         for subclass in subclasses:
@@ -915,13 +772,14 @@ class PanoramaPanel(Gtk.Application):
                       file=sys.stderr)
             self.applets_by_name[subclass.__name__] = subclass
 
+    def set_registry(self):
+        ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
+        ctypes.pythonapi.PyCapsule_GetPointer.argtypes = (ctypes.py_object,)
+
         self.wl_display = Display()
         wl_display_ptr = gtk.gdk_wayland_display_get_wl_display(
                 ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(self.display.__gpointer__, None)))
         self.wl_display._ptr = wl_display_ptr
-
-        self.foreign_toplevel_manager_id = None
-        self.foreign_toplevel_version = None
 
         self.idle_proxy_cover(None)
         self.registry = self.wl_display.get_registry()
@@ -932,6 +790,13 @@ class PanoramaPanel(Gtk.Application):
             print("Foreign Toplevel Interface: Found")
         else:
             print("Foreign Toplevel Interface: Not Found")
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+
+        self.set_css()
+        self.make_applets_by_name()
+        self.set_registry()
 
         self.hold()
 
