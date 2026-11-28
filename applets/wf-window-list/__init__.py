@@ -722,13 +722,29 @@ class WFWindowList(panorama_panel.Applet):
             self.initial_button.set_active(True)
 
     def regenerate_buttons(self, delegate):
+        def is_in_workspace(window):
+            return True
+
+        ipc_output = self.get_wf_output_by_name(self.get_root().monitor_name)
+        if ipc_output and self.show_only_this_wf_workspace:
+            def is_in_workspace(window: WindowModel):
+                wf_id = window.wf_ipc_id
+                view = self.wf_socket.get_view(wf_id)
+                mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
+                mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
+                output_width = ipc_output["geometry"]["width"]
+                output_height = ipc_output["geometry"]["height"]
+                return 0 <= mid_x < output_width and 0 <= mid_y < output_height and self.my_output in window.outputs
+
         for button in self.toplevel_buttons.values():
-            self.remove(button)
+                self.remove(button)
         self.toplevel_buttons = {}
         self.toplevel_buttons_by_wf_id = {}
 
         for window in delegate.windows_ordered:
-            if self.show_only_this_output and self.my_output in window.outputs:
+            if (self.show_only_this_output
+                    and self.my_output in window.outputs
+                    and is_in_workspace(window)):
                 button = WindowButton(window, self)
                 button.set_group(self.initial_button)
                 button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
@@ -751,7 +767,8 @@ class WFWindowList(panorama_panel.Applet):
                 return output
         return None
 
-    def on_wf_event_old(self, source, condition):
+    def on_wf_event(self, source, condition):
+        delegate = ensure_delegate(self.get_root().get_application())
         if condition & GLib.IO_IN:
             try:
                 message = self.wf_socket.read_next_event()
@@ -760,21 +777,12 @@ class WFWindowList(panorama_panel.Applet):
                     case "view-workspace-changed":
                         view = message.get("view", {})
                         if view["output-name"] == self.get_root().monitor_name:
-                            output = self.get_wf_output_by_name(view["output-name"])
-                            current_workspace = output["workspace"]["x"], output["workspace"]["y"]
-                            button = self.toplevel_buttons_by_wf_id[view["id"]]
-                            if not self.show_only_this_wf_workspace or (message["to"]["x"], message["to"]["y"]) == current_workspace:
-                                if button.get_parent() is None and button.output == self.my_output:
-                                    self.append(button)
-                            else:
-                                if button.get_parent() is self:
-                                    # Remove out-of-workspace window
-                                    self.remove(button)
+                            self.regenerate_buttons(delegate)
                     case "wset-workspace-changed":
                         output_name = self.get_root().monitor_name
                         if message["wset-data"]["output-name"] == output_name:
                             # It has changed on this monitor; refresh the window list
-                            self.filter_to_wf_workspace()
+                            self.regenerate_buttons(delegate)
 
             except Exception as e:
                 print("Error reading Wayfire event:", e)
@@ -845,8 +853,8 @@ class WFWindowList(panorama_panel.Applet):
                     self.remove(button)
 
     def get_wl_resources(self, widget):
-        if self.wf_socket is not None:
-            self.filter_to_wf_workspace()
+        # if self.wf_socket is not None:
+        #     self.filter_to_wf_workspace()
 
         if self.wl_shm:
             return
@@ -1024,10 +1032,11 @@ class WFWindowList(panorama_panel.Applet):
 
     def update_workspace_filter(self, checkbutton):
         self.show_only_this_wf_workspace = checkbutton.get_active()
-        if checkbutton.get_active():
-            self.filter_to_wf_workspace()
-        else:
-            self.remove_workspace_filtering()
+        # if checkbutton.get_active():
+        #     self.filter_to_wf_workspace()
+        # else:
+        #     self.remove_workspace_filtering()
+        self.regenerate_buttons(ensure_delegate(self.get_root().get_application()))
 
     def update_button_options(self, adjustment):
         self.window_button_options.max_width = adjustment.get_value()
