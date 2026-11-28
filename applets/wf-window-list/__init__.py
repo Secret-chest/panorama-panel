@@ -18,15 +18,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 """
 
 import dataclasses
-import os
 import sys
 import mmap
 import locale
 import typing
 from pathlib import Path
 from pywayland.utils import AnonymousFile
-from pywayland.client import Display, EventQueue
-from pywayland.protocol.wayland import WlRegistry, WlSeat, WlSurface, WlCompositor, WlOutput, WlBuffer, WlShmPool
+from pywayland.protocol.wayland import WlSeat, WlSurface, WlCompositor, WlOutput, WlBuffer, WlShmPool
 from pywayland.protocol.wayland.wl_output import WlOutputProxy
 from pywayland.protocol.wlr_foreign_toplevel_management_unstable_v1 import (
     ZwlrForeignToplevelManagerV1,
@@ -40,7 +38,6 @@ from pywayland.protocol.wlr_screencopy_unstable_v1 import (
 import panorama_panel
 
 import gi
-from gi.repository.Rsvg import Handle
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("GdkWayland", "4.0")
@@ -152,7 +149,7 @@ class WindowButtonOptions:
         self.max_width = max_width
 
 class WindowButtonLayoutManager(Gtk.LayoutManager):
-    def __init__(self, options: WindowButtonOptions, button: Gtk.ToggleButton, **kwargs):
+    def __init__(self, options: WindowButtonOptions, button: WindowButton, **kwargs):
         super().__init__(**kwargs)
         self.options = options
         self.button = button
@@ -638,12 +635,12 @@ class WFWindowList(panorama_panel.Applet):
         # selected when no window is focused
         self.initial_button = Gtk.ToggleButton()
 
-        self.my_output = None
-        self.wl_surface = None
-        self.compositor = None
-        self.wl_seat = None
+        self.my_output: WlOutput = None
+        self.wl_surface: WlSurface = None
+        self.compositor: WlCompositor = None
+        self.wl_seat: WlSeat = None
         self.output = None
-        self.wl_shm = None
+        self.wl_shm: WlShmPool = None
         #self.manager = None
         self.screencopy_manager = None
         self.live_preview_output_name = None
@@ -708,7 +705,6 @@ class WFWindowList(panorama_panel.Applet):
             self.wl_surface._ptr = wl_surface_ptr
 
         app = self.get_root().get_application()
-        print("placed")
         delegate = ensure_delegate(app)
 
         self.wl_seat = self.get_root().get_application().wl_seat
@@ -811,18 +807,14 @@ class WFWindowList(panorama_panel.Applet):
         delegate.windows_ordered.remove(button.window)
         # Find the position where to insert the button
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
-        print(f"drop received at {x}")
         child = self.get_first_child()
         while child:
             if isinstance(child, WindowButton):
                 allocation = child.get_allocation()
                 child_x, child_y = child.translate_coordinates(self, 0, 0)
-                print(child_x, child_y)
                 if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
                     midpoint = child_x + allocation.width / 2
-                    print(midpoint)
                     if x < midpoint:
-                        print("chosen")
                         # button.insert_before(self, child)
                         i = delegate.windows_ordered.index(child.window)
                         delegate.windows_ordered.insert(i, button.window)

@@ -588,7 +588,6 @@ class PanoramaPanel(Gtk.Application):
         handle.dispatcher["closed"] = self.on_closed
 
     def on_output_enter(self, handle, output):
-        print("output enter")
         for handler in self.foreign_toplevel_delegates:
             handler.foreign_toplevel_output_enter(handle, output)
         for panel in self.panels:
@@ -642,7 +641,6 @@ class PanoramaPanel(Gtk.Application):
         self.wl_output_ids.add(output.global_name)
         if not output.name.startswith("live-preview"):
             GLib.idle_add(self.generate_panels, output, output.name)
-            print(output.name)
         if not output.name.startswith("live-preview"):
             # if self.foreign_toplevel_manager:
             #     self.foreign_toplevel_manager.stop()
@@ -669,7 +667,6 @@ class PanoramaPanel(Gtk.Application):
                 if proxy._ptr == wl_output:
                     found = True
             if wl_output and not found:
-                print("Create proxy")
                 output_proxy = WlOutputProxy(wl_output, self.wl_display)
                 output_proxy.interface.registry[output_proxy._ptr] = output_proxy
                 self.output_proxies.append(output_proxy)
@@ -750,7 +747,6 @@ class PanoramaPanel(Gtk.Application):
 
                 panel.present()
                 panel.realize()
-                print("panel made")
                 panel.monitor_name = my_monitor.get_connector()
                 print(f"{size}px panel on {position}, autohide is {autohide} ({hide_time}ms)")
 
@@ -768,7 +764,6 @@ class PanoramaPanel(Gtk.Application):
                         applet_widget.set_panel_position(panel.position)
 
                         area.append(applet_widget)
-                        print("placing")
                         applet_widget.wl_output_enter(output, output.name)
                         applet_widget.placed()
 
@@ -879,7 +874,6 @@ class PanoramaPanel(Gtk.Application):
         trigger_variant = options.lookup_value("trigger", GLib.VariantType("s"))
         if trigger_variant:
             action_name = trigger_variant.get_string()
-            print(app.list_actions())
             self.activate_action(action_name, None)
             print(f"Triggered {action_name}")
 
