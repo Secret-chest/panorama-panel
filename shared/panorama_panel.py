@@ -13,6 +13,10 @@ class Applet(Gtk.Box):
         "config-changed": (GObject.SIGNAL_RUN_FIRST, None, ())
     }
 
+    @classmethod
+    def startup_hook(cls, app):
+        return
+
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, application=None, **kwargs):
         super().__init__(orientation=orientation, **kwargs)
         self.add_css_class("panorama-panel-applet")
@@ -74,6 +78,9 @@ class Applet(Gtk.Box):
         self.remove_controller(self.drag_source)
 
     def output_changed(self):
+        return
+
+    def placed(self):
         return
 
     @classmethod

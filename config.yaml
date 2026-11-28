@@ -61,9 +61,9 @@ panels:
         app_id: chromium.desktop
         icon_size: 24
     centre:
-    - NotifierApplet:
-        icon_size: 24
-        empty_icon_size: 16
+#    - NotifierApplet:
+#        icon_size: 24
+#        empty_icon_size: 16
     right:
     - BatteryMonitor:
         icon_size: 24
@@ -78,8 +78,8 @@ panels:
         icon_size: 24
         scroll_direction: 1
         volume_step: 0.05
-    - IndicatorApplet:
-        icon_size: 24
+#    - IndicatorApplet:
+#        icon_size: 24
     - ClockApplet:
         formatting: '%T, %a %-d %b %Y'
     - SessionMenu:
@@ -94,15 +94,63 @@ panels:
   can_capture_keyboard: false
   applets:
     left:
-    - WFWindowList:
-        max_button_width: 256
-        show_only_this_wf_workspace: true
-        show_only_this_output: true
+      - WFWindowList:
+          max_button_width: 256
+          show_only_this_wf_workspace: true
+          show_only_this_output: true
     centre: []
     right:
-    - FileListingApplet:
-        directory: /home/vlad
-        icon_name:
-        icon_size: 24
-        label:
-        show_hidden: false
+#    - FileListingApplet:
+#        directory: /home/vlad
+#        icon_name:
+#        icon_size: 24
+#        label:
+#        show_hidden: false
+- position: top
+  monitor: eDP-1
+  size: 40
+  autohide: false
+  hide_time: 300
+  can_capture_keyboard: false
+  applets:
+    left:
+      - WFWindowList:
+          max_button_width: 256
+          show_only_this_wf_workspace: true
+          show_only_this_output: true
+    centre: []
+    right:
+#    - FileListingApplet:
+#        directory: /home/vlad
+#        icon_name:
+#        icon_size: 24
+#        label:
+#        show_hidden: false
+- position: top
+  monitor: HDMI-A-1
+  size: 40
+  autohide: false
+  hide_time: 300
+  can_capture_keyboard: false
+  applets:
+    left:
+      - WFWindowList:
+          max_button_width: 256
+          show_only_this_wf_workspace: true
+          show_only_this_output: true
+    centre: []
+    right:
+- position: bottom
+  monitor: HDMI-A-1
+  size: 40
+  autohide: false
+  hide_time: 300
+  can_capture_keyboard: false
+  applets:
+    left:
+      - WFWindowList:
+          max_button_width: 256
+          show_only_this_wf_workspace: true
+          show_only_this_output: true
+    centre: []
+    right:

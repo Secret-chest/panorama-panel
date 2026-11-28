@@ -40,6 +40,7 @@ from pywayland.protocol.wlr_screencopy_unstable_v1 import (
 import panorama_panel
 
 import gi
+from gi.repository.Rsvg import Handle
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("GdkWayland", "4.0")
@@ -63,6 +64,11 @@ void * gdk_wayland_monitor_get_wl_output (void * monitor);
 """)
 gtk = ffi.dlopen("libgtk-4.so.1")
 
+T = typing.TypeVar("T")
+
+@dataclasses.dataclass
+class Box(typing.Generic[T]):
+    value: typing.Optional[T]
 
 @Gtk.Template(filename=str(module_directory / "panorama-window-list-options.ui"))
 class WindowListOptions(Gtk.Window):
@@ -126,6 +132,18 @@ class WindowState:
 
         return instance
 
+    def toggling_minimised(self):
+        return dataclasses.replace(self, minimised=(not self.minimised))
+
+    def toggling_maximised(self):
+        return dataclasses.replace(self, maximised=(not self.maximised))
+
+    def activating(self):
+        return dataclasses.replace(self, focused=True)
+
+    def deactivating(self):
+        return dataclasses.replace(self, focused=False)
+
 
 from gi.repository import Gtk, Gdk
 
@@ -167,16 +185,191 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
             x, y = widget.translate_coordinates(self.button.get_root(), 0, 0)
             x = int(x)
             y = int(y)
-            self.button.window_id.set_rectangle(self.button.window_list.wl_surface, x, y, alloc.width, alloc.height)
+            self.button.window.set_rectangle(self.button.window_list.wl_surface, x, y, alloc.width, alloc.height)
+
+
+class WindowModel(GObject.Object):
+    def __init__(self, handle, seat_box, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._window_state = WindowState(False, False, False, False)
+        self._title = None
+        self._wf_ipc_id: typing.Optional[int] = None
+        self._handle = handle
+        self._app_id = None
+        self.outputs = set()
+        self.seat_box = seat_box
+
+    def _new_window_state(self, *args):
+        if self._window_state.minimised:
+            self._handle.set_minimized()
+        else:
+            self._handle.unset_minimized()
+        if self._window_state.maximised:
+            self._handle.set_maximized()
+        else:
+            self._handle.unset_maximized()
+        if self._window_state.focused:
+            self._handle.activate(self.seat_box.value)
+
+    @GObject.Property
+    def window_state(self):
+        return self._window_state
+
+    @window_state.setter
+    def window_state(self, value):
+        self._window_state = value
+        self._new_window_state()
+
+    @GObject.Property(type=str)
+    def title(self):
+        return self._title
+
+    @title.setter
+    def title(self, value):
+        self._title = value
+
+    @GObject.Property(type=int)
+    def wf_ipc_id(self):
+        return self._wf_ipc_id
+
+    @wf_ipc_id.setter
+    def wf_ipc_id(self, value):
+        self._wf_ipc_id = value
+
+    @GObject.Property(type=str)
+    def app_id(self):
+        return self._app_id
+
+    @app_id.setter
+    def app_id(self, value):
+        app_ids = value.split()
+        for app_id in app_ids:
+            if app_id.startswith("wf-ipc-"):
+                self._wf_ipc_id = int(app_id.removeprefix("wf-ipc-"))
+        self._app_id = value
+
+    @GObject.Signal(arg_types=(object,))
+    def output_enter(self, output):
+        self.outputs.add(output)
+
+    @GObject.Signal(arg_types=(object,))
+    def output_leave(self, output):
+        self.outputs.discard(output)
+
+    @GObject.Signal
+    def closed(self): pass
+
+    def close(self):
+        self._handle.close()
+        self.emit("closed")
+
+    def set_rectangle(self, surface, x, y, w, h):
+        self._handle.set_rectangle(surface, x, y, w, h)
+
+
+class WindowListForeignToplevelDelegate(GObject.Object):
+    def __init__(self):
+        super().__init__()
+        self.windows_by_handle: dict[ZwlrForeignToplevelHandleV1, WindowModel] = {}
+        self.windows_by_ipc_id: dict[int, WindowModel] = {}
+        self.windows_ordered: list[WindowModel] = []
+        self.seat_box: Box[WlSeat] = Box(None)
+
+    @GObject.Signal
+    def reordering(self):
+        pass
+
+    def ensure_handle(self, handle):
+        if handle not in self.windows_by_handle:
+            self.windows_by_handle[handle] = WindowModel(handle, self.seat_box)
+            self.windows_ordered.append(self.windows_by_handle[handle])
+            self.windows_by_handle[handle].connect("notify::wf_ipc_id", self.change_ipc_id)
+
+    def change_ipc_id(self, window, *args):
+        self.windows_by_ipc_id[window.wf_ipc_id] = window
+
+    @GObject.Signal(arg_types=(object, object))
+    def output_enter(self, window, output):
+        self.emit("reordering")
+
+    def foreign_toplevel_output_enter(self, handle, output):
+        self.ensure_handle(handle)
+        self.windows_by_handle[handle].emit("output_enter", output)
+        self.emit("output_enter", self.windows_by_handle[handle], output)
+
+    @GObject.Signal(arg_types=(object, object))
+    def output_leave(self, window, output):
+        self.emit("reordering")
+
+    def foreign_toplevel_output_leave(self, handle, output):
+        self.ensure_handle(handle)
+        self.windows_by_handle[handle].emit("output_leave", output)
+        self.emit("output_leave", self.windows_by_handle[handle], output)
+
+    @GObject.Signal(arg_types=(object, str))
+    def title(self, window, title):
+        pass
+
+    def foreign_toplevel_title(self, handle, title):
+        self.ensure_handle(handle)
+        self.windows_by_handle[handle].title = title
+        self.emit("title", self.windows_by_handle[handle], title)
+
+    @GObject.Signal(arg_types=(object, object))
+    def state(self, window, state):
+        pass
+
+    def foreign_toplevel_state(self, handle, state):
+        self.ensure_handle(handle)
+        self.windows_by_handle[handle]._window_state = WindowState.from_state_array(state)
+        self.windows_by_handle[handle].notify("window_state")
+        self.emit("state", self.windows_by_handle[handle], state)
+
+    @GObject.Signal(arg_types=(object, str))
+    def app_id(self, window, app_id):
+        pass
+
+    def foreign_toplevel_app_id(self, handle, app_id):
+        self.ensure_handle(handle)
+        self.windows_by_handle[handle].app_id = app_id
+        self.emit("app_id", self.windows_by_handle[handle], app_id)
+
+    @GObject.Signal(arg_types=(object,))
+    def closed(self, window):
+        self.emit("reordering")
+
+    def foreign_toplevel_closed(self, handle):
+        self.ensure_handle(handle)
+        self.windows_by_handle[handle].emit("closed")
+        if self.windows_by_handle[handle].wf_ipc_id in self.windows_by_ipc_id:
+            self.windows_by_ipc_id.pop(self.windows_by_handle[handle].wf_ipc_id)
+        self.windows_ordered.remove(self.windows_by_handle[handle])
+        self.emit("closed", self.windows_by_handle[handle])
+        self.windows_by_handle.pop(handle)
+
+    def foreign_toplevel_refresh(self):
+        return
+
+
+def ensure_delegate(application) -> WindowListForeignToplevelDelegate:
+    if not hasattr(application, "wf_window_list_toplevel_delegate"):
+        application.wf_window_list_toplevel_delegate = \
+            WindowListForeignToplevelDelegate()
+        application.foreign_toplevel_delegates.append(
+            application.wf_window_list_toplevel_delegate
+        )
+    return application.wf_window_list_toplevel_delegate
+
 
 class WindowButton(Gtk.ToggleButton):
-    def __init__(self, window_id, window_title, window_list, **kwargs):
+    def __init__(self, window, window_list, **kwargs):
         super().__init__(**kwargs)
 
-        self.window_id: ZwlrForeignToplevelHandleV1 = window_id
+        self.window: WindowModel = window
         self.wf_sock = window_list.wf_socket
-        self.window_list = window_list
         self.wf_ipc_id: typing.Optional[int] = None
+
+        self.window_list = window_list
         self.popover_open = False
         self.set_has_frame(False)
         self.label = Gtk.Label()
@@ -186,10 +379,13 @@ class WindowButton(Gtk.ToggleButton):
         box.append(self.label)
         self.set_child(box)
 
-        self.window_title = window_title
-        self.window_state = WindowState(False, False, False, False)
-
         self.label.set_ellipsize(Pango.EllipsizeMode.END)
+        self.window.bind_property(
+            "title",
+            self.label,
+            "label",
+            GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
+        )
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -259,9 +455,8 @@ class WindowButton(Gtk.ToggleButton):
     def on_button_enter(self, button, x, y):
         if self.popover_open:
             return
-        view_id = self.wf_ipc_id
         message = self.window_list.get_msg_template("live_previews/request_stream")
-        message["data"]["id"] = view_id
+        message["data"]["id"] = self.wf_ipc_id
         self.wf_sock.send_json(message)
 
     def on_button_leave(self, button):
@@ -281,19 +476,16 @@ class WindowButton(Gtk.ToggleButton):
         self.popover_menu.popdown()
 
     def close_associated(self, *args):
-        self.window_id.close()
+        self.window.close()
 
-    def minimise_associated(self, action, *args):
-        if self.window_state.minimised:
-            self.window_id.unset_minimized()
-        else:
-            self.window_id.set_minimized()
+    def minimise_associated(self, *args):
+        self.window.window_state = self.window.window_state.toggling_minimised().deactivating()
 
-    def maximise_associated(self, action, *args):
-        if self.window_state.maximised:
-            self.window_id.unset_maximized()
-        else:
-            self.window_id.set_maximized()
+    def maximise_associated(self, *args):
+        self.window.window_state = self.window.window_state.toggling_maximised()
+
+    def activate_window(self):
+        self.window.window_state = self.window.window_state.activating()
 
     def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
         app = self.get_root().get_application()
@@ -311,14 +503,6 @@ class WindowButton(Gtk.ToggleButton):
     def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):
         self.show()
         return False
-
-    @property
-    def window_title(self):
-        return self.label.get_text()
-
-    @window_title.setter
-    def window_title(self, value):
-        self.label.set_text(value)
 
     def set_icon_from_app_id(self, app_id):
         app_ids = app_id.split()
@@ -347,6 +531,14 @@ class WindowButton(Gtk.ToggleButton):
             except TypeError:
                 # Due to a bug, the constructor may sometimes return C NULL
                 pass
+
+    def do_clicked(self):
+        self.window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
+        if self.window.window_state.minimised or not self.window.window_state.focused:
+            self.activate_window()
+        else:
+            self.minimise_associated()
+
 
 class TooltipMedia(Gtk.Picture):
     def __init__(self, window_list):
@@ -490,6 +682,67 @@ class WFWindowList(panorama_panel.Applet):
             # Wayfire raises Exception itself, so it cannot be narrowed down
             self.wf_socket = None
 
+    @classmethod
+    def startup_hook(cls, app):
+        ensure_delegate(app)
+
+    def placed(self):
+        self.wl_surface = None
+        if self.get_root().get_native().get_surface():
+            wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                    ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                            self.get_root().get_native().get_surface().__gpointer__, None)))
+            self.wl_surface = WlSurface()
+            self.wl_surface._ptr = wl_surface_ptr
+
+        app = self.get_root().get_application()
+        print("placed")
+        delegate = ensure_delegate(app)
+
+        self.wl_seat = self.get_root().get_application().wl_seat
+
+        if delegate.seat_box.value is None:
+            delegate.seat_box.value = self.wl_seat
+
+        # TODO:
+        # switch everything over to reactivity, make buttons respond to
+        # click, show focus in buttons, make workspace filtering work
+        # again, check live-preview...
+        # Look at how buttons were formerly created.
+
+        self.regenerate_buttons(delegate)
+
+        delegate.connect("reordering", self.regenerate_buttons)
+        delegate.connect("state", self.focus_from_state)
+
+    def focus_from_state(self, delegate, window, state):
+        if window in self.toplevel_buttons:
+            self.toplevel_buttons[window].set_active(True)
+        else:
+            self.initial_button.set_active(True)
+
+    def regenerate_buttons(self, delegate):
+        for button in self.toplevel_buttons.values():
+            self.remove(button)
+        self.toplevel_buttons = {}
+        self.toplevel_buttons_by_wf_id = {}
+
+        for window in delegate.windows_ordered:
+            if self.show_only_this_output and self.my_output in window.outputs:
+                button = WindowButton(window, self)
+                button.set_group(self.initial_button)
+                button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
+                self.toplevel_buttons[window] = button
+                if window.wf_ipc_id:
+                    self.toplevel_buttons_by_wf_id[window.wf_ipc_id] = window
+                    self.toplevel_buttons_by_wf_id[window.wf_ipc_id] = window
+                self.append(button)
+
+                if window.window_state.focused:
+                    button.set_active(True)
+
+        self.set_all_rectangles()
+
     def get_wf_output_by_name(self, name):
         if not self.wf_socket:
             return None
@@ -498,7 +751,7 @@ class WFWindowList(panorama_panel.Applet):
                 return output
         return None
 
-    def on_wf_event(self, source, condition):
+    def on_wf_event_old(self, source, condition):
         if condition & GLib.IO_IN:
             try:
                 message = self.wf_socket.read_next_event()
@@ -534,7 +787,9 @@ class WFWindowList(panorama_panel.Applet):
             return False
 
         self.remove(button)
-        # Find the position where to insert the applet
+        delegate = ensure_delegate(self.get_root().get_application())
+        delegate.windows_ordered.remove(button.window)
+        # Find the position where to insert the button
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
         print(f"drop received at {x}")
         child = self.get_first_child()
@@ -548,22 +803,26 @@ class WFWindowList(panorama_panel.Applet):
                     print(midpoint)
                     if x < midpoint:
                         print("chosen")
-                        button.insert_before(self, child)
+                        # button.insert_before(self, child)
+                        i = delegate.windows_ordered.index(child.window)
+                        delegate.windows_ordered.insert(i, button.window)
                         break
                 elif self.get_orientation() == Gtk.Orientation.VERTICAL:
                     midpoint = child_y + allocation.height / 2
                     if y < midpoint:
-                        button.insert_before(self, child)
+                        # button.insert_before(self, child)
+                        i = delegate.windows_ordered.index(child.window)
+                        delegate.windows_ordered.insert(i, button.window)
                         break
             child = child.get_next_sibling()
         else:
-            self.append(button)
-        button.show()
+            # self.append(button)
+            delegate.windows_ordered.append(button.window)
+        delegate.emit("reordering")
 
-        self.set_all_rectangles()
         return True
 
-    def filter_to_wf_workspace(self):
+    def filter_to_wf_workspace_old(self):
         if not self.show_only_this_wf_workspace:
             return
 
@@ -593,7 +852,7 @@ class WFWindowList(panorama_panel.Applet):
             return
 
         self.my_output = None
-        self.wl_seat = self.get_root().get_application().wl_seat
+
         self.output = None
         self.wl_shm = self.get_root().get_application().wl_shm
         self.screencopy_manager = self.get_root().get_application().screencopy_manager
@@ -621,13 +880,14 @@ class WFWindowList(panorama_panel.Applet):
                 self.wl_surface._ptr = wl_surface_ptr
             self.my_output = output
         else:
-            toplevel_buttons = self.toplevel_buttons.copy()
-            for handle in toplevel_buttons:
-                button = self.toplevel_buttons[handle]
-                if output != button.output:
-                    self.foreign_toplevel_closed(handle)
+            # toplevel_buttons = self.toplevel_buttons.copy()
+            # for handle in toplevel_buttons:
+            #     button = self.toplevel_buttons[handle]
+            #     if output != button.output:
+            #         self.foreign_toplevel_closed(handle)
+            pass
 
-    def foreign_toplevel_output_enter(self, handle, output):
+    def foreign_toplevel_output_enter_old(self, handle, output):
         if self.show_only_this_output and (not hasattr(output, "name") or output.name != self.get_root().monitor_name):
             return
 
@@ -635,11 +895,6 @@ class WFWindowList(panorama_panel.Applet):
         button.icon.set_pixel_size(self.icon_size)
         button.output = output
         self.set_title(button, handle.title)
-        button.set_group(self.initial_button)
-        button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
-        button.connect("clicked", self.on_button_click)
-        self.set_app_id(button, handle.app_id)
-        self.toplevel_buttons[handle] = button
         if handle.app_id.rsplit(maxsplit=1)[-1].startswith("wf-ipc-"):
             wf_output = self.get_wf_output_by_name(self.get_root().monitor_name)
             wf_id = int(handle.app_id.rsplit(maxsplit=1)[-1].removeprefix("wf-ipc-"))
@@ -655,7 +910,7 @@ class WFWindowList(panorama_panel.Applet):
         else:
             self.append(button)
 
-    def foreign_toplevel_output_leave(self, handle, output):
+    def foreign_toplevel_output_leave_old(self, handle, output):
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             if button.get_parent() == self:
@@ -668,7 +923,7 @@ class WFWindowList(panorama_panel.Applet):
         if not self.live_preview_tooltips:
             button.set_tooltip_text(title)
 
-    def foreign_toplevel_title(self, handle, title):
+    def foreign_toplevel_title_old(self, handle, title):
         handle.title = title
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
@@ -684,18 +939,7 @@ class WFWindowList(panorama_panel.Applet):
 
             child = child.get_next_sibling()
 
-    def on_button_click(self, button: WindowButton):
-        # Set a rectangle for animation
-        button.window_id.set_rectangle(self.wl_surface, *get_widget_rect(button))
-        if button.window_state.minimised:
-            button.window_id.activate(self.wl_seat)
-        else:
-            if button.window_state.focused:
-                button.window_id.set_minimized()
-            else:
-                button.window_id.activate(self.wl_seat)
-
-    def foreign_toplevel_state(self, handle, states):
+    def foreign_toplevel_state_old(self, handle, states):
         if handle in self.toplevel_buttons:
             state_info = WindowState.from_state_array(states)
             button = self.toplevel_buttons[handle]
@@ -705,7 +949,7 @@ class WFWindowList(panorama_panel.Applet):
             else:
                 self.initial_button.set_active(True)
 
-    def foreign_toplevel_refresh(self):
+    def foreign_toplevel_refresh_old(self):
         for button in self.toplevel_buttons.values():
             self.remove(button)
 
@@ -720,13 +964,13 @@ class WFWindowList(panorama_panel.Applet):
             if app_id.startswith("wf-ipc-"):
                 self.toplevel_buttons_by_wf_id[int(app_id.removeprefix("wf-ipc-"))] = button
 
-    def foreign_toplevel_app_id(self, handle, app_id):
+    def foreign_toplevel_app_id_old(self, handle, app_id):
         handle.app_id = app_id
         if handle in self.toplevel_buttons:
             button = self.toplevel_buttons[handle]
             self.set_app_id(button, app_id)
 
-    def foreign_toplevel_closed(self, handle):
+    def foreign_toplevel_closed_old(self, handle):
         if handle not in self.toplevel_buttons:
             return
         button: WindowButton = self.toplevel_buttons[handle]

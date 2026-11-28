@@ -205,40 +205,26 @@ class Panel(Gtk.Window):
         self.drop_motion_controller = None
         self.motion_controller = None
         self.set_decorated(False)
-        self.position = None
-        self.autohide = None
-        self.monitor_name = monitor.get_connector()
-        self.hide_time = None
+        self.position = position
+        self.autohide = autohide
+        self.monitor_name = None
+        self.hide_time = hide_time
         self.monitor_index = 0
         self.can_capture_keyboard = can_capture_keyboard
         self.open_popovers: set[int] = set()
+        self.size = size
 
-        self.add_css_class("panorama-panel")
+        self.box = Gtk.CenterBox()
 
-        Gtk4LayerShell.init_for_window(self)
-        Gtk4LayerShell.set_namespace(self, "com.roundabout_host.panorama.panel")
-        Gtk4LayerShell.set_monitor(self, monitor)
+        self.left_area = AppletArea(orientation=self.box.get_orientation())
+        self.centre_area = AppletArea(orientation=self.box.get_orientation())
+        self.right_area = AppletArea(orientation=self.box.get_orientation())
 
-        Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
-        if can_capture_keyboard:
-            Gtk4LayerShell.set_keyboard_mode(self, Gtk4LayerShell.KeyboardMode.ON_DEMAND)
-        else:
-            Gtk4LayerShell.set_keyboard_mode(self, Gtk4LayerShell.KeyboardMode.NONE)
+        self.box.set_start_widget(self.left_area)
+        self.box.set_center_widget(self.centre_area)
+        self.box.set_end_widget(self.right_area)
 
-        box = Gtk.CenterBox()
-
-        self.left_area = AppletArea(orientation=box.get_orientation())
-        self.centre_area = AppletArea(orientation=box.get_orientation())
-        self.right_area = AppletArea(orientation=box.get_orientation())
-
-        box.set_start_widget(self.left_area)
-        box.set_center_widget(self.centre_area)
-        box.set_end_widget(self.right_area)
-
-        self.set_child(box)
-        self.set_position(position)
-        self.set_size(size)
-        self.set_autohide(autohide, hide_time)
+        self.set_child(self.box)
 
         # Add a context menu
         menu = Gio.Menu()
@@ -266,13 +252,30 @@ class Panel(Gtk.Window):
         applets_action = Gio.SimpleAction.new("applets", None)
         applets_action.connect("activate", self.show_applets)
         action_group.add_action(applets_action)
+
         self.insert_action_group("panel", action_group)
+
+    def set_monitor(self, monitor: Gdk.Monitor):
+        self.add_css_class("panorama-panel")
+
+        Gtk4LayerShell.init_for_window(self)
+        Gtk4LayerShell.set_namespace(self, "com.roundabout_host.panorama.panel")
+        Gtk4LayerShell.set_monitor(self, monitor)
+
+        Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
+        if self.can_capture_keyboard:
+            Gtk4LayerShell.set_keyboard_mode(self, Gtk4LayerShell.KeyboardMode.ON_DEMAND)
+        else:
+            Gtk4LayerShell.set_keyboard_mode(self, Gtk4LayerShell.KeyboardMode.NONE)
+        self.set_position(self.position)
+        self.set_size(self.size)
+        self.set_autohide(self.autohide, self.hide_time)
 
     def shutdown(self):
         for area in (self.left_area, self.centre_area, self.right_area):
             applet = area.get_first_child()
             while applet is not None:
-                applet.shutdown(self)
+                applet.shutdown(self.get_application())
 
                 applet = applet.get_next_sibling()
         self.destroy()
@@ -368,7 +371,7 @@ class Panel(Gtk.Window):
                 Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.RIGHT, True)
                 Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.TOP, True)
                 Gtk4LayerShell.set_anchor(self, Gtk4LayerShell.Edge.BOTTOM, True)
-        box = self.get_first_child()
+        box = self.box
         match self.position:
             case Gtk.PositionType.TOP | Gtk.PositionType.BOTTOM:
                 box.set_orientation(Gtk.Orientation.HORIZONTAL)
@@ -550,6 +553,7 @@ class PanoramaPanel(Gtk.Application):
         self.all_handles: set[ZwlrForeignToplevelHandleV1] = set()
         self.foreign_toplevel_manager_id = None
         self.foreign_toplevel_version = None
+        self.foreign_toplevel_delegates = []
 
         self.add_main_option(
             "trigger",
@@ -584,32 +588,47 @@ class PanoramaPanel(Gtk.Application):
         handle.dispatcher["closed"] = self.on_closed
 
     def on_output_enter(self, handle, output):
+        print("output enter")
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_output_enter(handle, output)
         for panel in self.panels:
             panel.foreign_toplevel_output_enter(handle, output)
 
     def on_output_leave(self, handle, output):
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_output_leave(handle, output)
         for panel in self.panels:
             panel.foreign_toplevel_output_leave(handle, output)
 
     def on_title_changed(self, handle, title):
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_title(handle, title)
         for panel in self.panels:
             panel.foreign_toplevel_title(handle, title)
 
     def on_app_id_changed(self, handle, app_id):
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_app_id(handle, app_id)
         for panel in self.panels:
             panel.foreign_toplevel_app_id(handle, app_id)
 
     def on_state_changed(self, handle, state):
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_state(handle, state)
         for panel in self.panels:
             panel.foreign_toplevel_state(handle, state)
 
     def on_closed(self, handle):
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_closed(handle)
         for panel in self.panels:
             panel.foreign_toplevel_closed(handle)
         handle.destroy()
         self.all_handles.discard(handle)
 
     def foreign_toplevel_refresh(self):
+        for handler in self.foreign_toplevel_delegates:
+            handler.foreign_toplevel_refresh()
         for handle in self.all_handles:
             handle.destroy()
 
@@ -620,6 +639,27 @@ class PanoramaPanel(Gtk.Application):
 
     def receive_output_name(self, output: WlOutput, name: str):
         output.name = name
+        self.wl_output_ids.add(output.global_name)
+        if not output.name.startswith("live-preview"):
+            GLib.idle_add(self.generate_panels, output, output.name)
+            print(output.name)
+        if not output.name.startswith("live-preview"):
+            # if self.foreign_toplevel_manager:
+            #     self.foreign_toplevel_manager.stop()
+            #     self.wl_display.roundtrip()
+            #     if self.foreign_toplevel_manager:
+            #         self.destroy_foreign_toplevel_manager()
+            if not self.foreign_toplevel_manager:
+                self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
+                self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
+                self.wl_globals.append(self.foreign_toplevel_manager)
+                self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
+                self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
+                self.wl_display.roundtrip()
+            pass
+        else:
+            self.live_preview_output = output
+        print(f"Monitor {output.name} connected", file=sys.stderr)
 
     def idle_proxy_cover(self, output_name):
         for monitor in self.display.get_monitors():
@@ -646,29 +686,6 @@ class PanoramaPanel(Gtk.Application):
             output.global_name = name
             output.name = None
             output.dispatcher["name"] = self.receive_output_name
-            while not output.name or not self.foreign_toplevel_version:
-                self.wl_display.dispatch(block=True)
-            print(output.name)
-            self.wl_output_ids.add(output.global_name)
-            if not output.name.startswith("live-preview"):
-                self.generate_panels(output.name)
-            for panel in self.panels:
-                panel.wl_output_enter(output, output.name)
-            if not output.name.startswith("live-preview"):
-                if self.foreign_toplevel_manager:
-                    self.foreign_toplevel_manager.stop()
-                    self.wl_display.roundtrip()
-                    if self.foreign_toplevel_manager:
-                        self.destroy_foreign_toplevel_manager()
-                self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
-                self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
-                self.wl_globals.append(self.foreign_toplevel_manager)
-                self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
-                self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
-                self.wl_display.roundtrip()
-            else:
-                self.live_preview_output = output
-            print(f"Monitor {output.name} ({interface}) connected", file=sys.stderr)
         elif interface == "wl_seat":
             self.wl_seat = registry.bind(name, WlSeat, version)
             self.wl_seat.id = name
@@ -692,7 +709,7 @@ class PanoramaPanel(Gtk.Application):
                 self.wl_globals.remove(g)
                 break
 
-    def generate_panels(self, output_name):
+    def generate_panels(self, output, output_name):
         print("Generating panels...", file=sys.stderr)
 
         for i, monitor in enumerate(self.monitors):
@@ -706,29 +723,35 @@ class PanoramaPanel(Gtk.Application):
             else:
                 new_panels.append(panel)
         self.panels = new_panels
+        for panel in self.panels:
+            panel.wl_output_enter(output, output.name)
         with open(get_config_file(), "r") as config_file:
             yaml_loader = yaml.YAML(typ="rt")
             yaml_file = yaml_loader.load(config_file)
             for panel_data in yaml_file["panels"]:
+                print(panel_data["monitor"], "panel data", output_name, [monitor.get_connector() for monitor in self.display.get_monitors()])
                 if panel_data["monitor"] != output_name:
                     continue
                 position = PANEL_POSITIONS[panel_data["position"]]
-                my_monitor = None
-                for monitor in self.display.get_monitors():
-                    if monitor.get_connector() == panel_data["monitor"]:
-                        my_monitor = monitor
-                        break
-                if not my_monitor:
-                    continue
-                GLib.idle_add(self.idle_proxy_cover, my_monitor.get_connector())
                 size = panel_data["size"]
                 autohide = panel_data["autohide"]
                 hide_time = panel_data["hide_time"]
                 can_capture_keyboard = panel_data["can_capture_keyboard"]
 
-                panel = Panel(self, my_monitor, position, size, autohide, hide_time, can_capture_keyboard)
+                panel = Panel(self, None, position, size, autohide, hide_time, can_capture_keyboard)
                 self.panels.append(panel)
+                my_monitor = None
+                for monitor in self.display.get_monitors():
+                    if monitor.get_connector() == panel_data["monitor"]:
+                        my_monitor = monitor
+                        break
+                panel.set_monitor(my_monitor)
+                GLib.idle_add(self.idle_proxy_cover, my_monitor.get_connector())
 
+                panel.present()
+                panel.realize()
+                print("panel made")
+                panel.monitor_name = my_monitor.get_connector()
                 print(f"{size}px panel on {position}, autohide is {autohide} ({hide_time}ms)")
 
                 for area_name, area in (("left", panel.left_area), ("centre", panel.centre_area), ("right", panel.right_area)):
@@ -745,10 +768,10 @@ class PanoramaPanel(Gtk.Application):
                         applet_widget.set_panel_position(panel.position)
 
                         area.append(applet_widget)
+                        print("placing")
+                        applet_widget.wl_output_enter(output, output.name)
+                        applet_widget.placed()
 
-                panel.present()
-                panel.realize()
-                panel.monitor_name = my_monitor.get_connector()
                 if self.live_preview_output:
                     panel.wl_output_enter(self.live_preview_output, self.live_preview_output.name)
 
@@ -771,6 +794,8 @@ class PanoramaPanel(Gtk.Application):
                 print(f"Name conflict for applet {subclass.__name__}. Only one will be loaded.",
                       file=sys.stderr)
             self.applets_by_name[subclass.__name__] = subclass
+            if issubclass(subclass, panorama_panel.Applet):
+                subclass.startup_hook(self)
 
     def set_registry(self):
         ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
