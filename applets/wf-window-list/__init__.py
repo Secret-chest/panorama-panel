@@ -381,11 +381,19 @@ class WindowButton(Gtk.ToggleButton):
 
         self.label.set_ellipsize(Pango.EllipsizeMode.END)
         self.window.bind_property(
-            "title",
-            self.label,
-            "label",
-            GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
+                "title",
+                self.label,
+                "label",
+                GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
         )
+        self.window.bind_property(
+                "title",
+                self,
+                "tooltip-text",
+                GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
+        )
+        self.on_new_app_id()
+        self.window.connect("notify::app_id", self.on_new_app_id)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -531,6 +539,10 @@ class WindowButton(Gtk.ToggleButton):
             except TypeError:
                 # Due to a bug, the constructor may sometimes return C NULL
                 pass
+
+    def on_new_app_id(self, *args):
+        # This is called when the window app-id changes.
+        self.set_icon_from_app_id(self.window.app_id)
 
     def do_clicked(self):
         self.window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
@@ -830,28 +842,6 @@ class WFWindowList(panorama_panel.Applet):
 
         return True
 
-    def filter_to_wf_workspace_old(self):
-        if not self.show_only_this_wf_workspace:
-            return
-
-        output = self.get_wf_output_by_name(self.get_root().monitor_name)
-        if not output:
-            return
-        for wf_id, button in self.toplevel_buttons_by_wf_id.items():
-            view = self.wf_socket.get_view(wf_id)
-            mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
-            mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
-            output_width = output["geometry"]["width"]
-            output_height = output["geometry"]["height"]
-            if 0 <= mid_x < output_width and 0 <= mid_y < output_height and button.output == self.my_output:
-                # It is in this workspace; keep it
-                if button.get_parent() is None:
-                    self.append(button)
-            else:
-                # Remove it from this window list
-                if button.get_parent() is self:
-                    self.remove(button)
-
     def get_wl_resources(self, widget):
         # if self.wf_socket is not None:
         #     self.filter_to_wf_workspace()
@@ -895,48 +885,6 @@ class WFWindowList(panorama_panel.Applet):
             #         self.foreign_toplevel_closed(handle)
             pass
 
-    def foreign_toplevel_output_enter_old(self, handle, output):
-        if self.show_only_this_output and (not hasattr(output, "name") or output.name != self.get_root().monitor_name):
-            return
-
-        button = WindowButton(handle, handle.title, self)
-        button.icon.set_pixel_size(self.icon_size)
-        button.output = output
-        self.set_title(button, handle.title)
-        if handle.app_id.rsplit(maxsplit=1)[-1].startswith("wf-ipc-"):
-            wf_output = self.get_wf_output_by_name(self.get_root().monitor_name)
-            wf_id = int(handle.app_id.rsplit(maxsplit=1)[-1].removeprefix("wf-ipc-"))
-            view = self.wf_socket.get_view(wf_id)
-            mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
-            mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
-            output_width = wf_output["geometry"]["width"]
-            output_height = wf_output["geometry"]["height"]
-            if 0 <= mid_x < output_width and 0 <= mid_y < output_height and button.output == self.my_output:
-                # It is in this workspace; keep it
-                if button.get_parent() is None:
-                    self.append(button)
-        else:
-            self.append(button)
-
-    def foreign_toplevel_output_leave_old(self, handle, output):
-        if handle in self.toplevel_buttons:
-            button = self.toplevel_buttons[handle]
-            if button.get_parent() == self:
-                button.output = None
-                self.remove(button)
-            self.set_all_rectangles()
-
-    def set_title(self, button, title):
-        button.window_title = title
-        if not self.live_preview_tooltips:
-            button.set_tooltip_text(title)
-
-    def foreign_toplevel_title_old(self, handle, title):
-        handle.title = title
-        if handle in self.toplevel_buttons:
-            button = self.toplevel_buttons[handle]
-            self.set_title(button, title)
-
     def set_all_rectangles(self):
         child = self.get_first_child()
         while child is not None and self.wl_surface:
@@ -946,50 +894,6 @@ class WFWindowList(panorama_panel.Applet):
                     child.window_id.set_rectangle(self.wl_surface, x, y, w, h)
 
             child = child.get_next_sibling()
-
-    def foreign_toplevel_state_old(self, handle, states):
-        if handle in self.toplevel_buttons:
-            state_info = WindowState.from_state_array(states)
-            button = self.toplevel_buttons[handle]
-            button.window_state = state_info
-            if state_info.focused:
-                button.set_active(True)
-            else:
-                self.initial_button.set_active(True)
-
-    def foreign_toplevel_refresh_old(self):
-        for button in self.toplevel_buttons.values():
-            self.remove(button)
-
-        self.toplevel_buttons.clear()
-        self.toplevel_buttons_by_wf_id.clear()
-
-    def set_app_id(self, button, app_id):
-        button.app_id = app_id
-        button.set_icon_from_app_id(app_id)
-        app_ids = app_id.split()
-        for app_id in app_ids:
-            if app_id.startswith("wf-ipc-"):
-                self.toplevel_buttons_by_wf_id[int(app_id.removeprefix("wf-ipc-"))] = button
-
-    def foreign_toplevel_app_id_old(self, handle, app_id):
-        handle.app_id = app_id
-        if handle in self.toplevel_buttons:
-            button = self.toplevel_buttons[handle]
-            self.set_app_id(button, app_id)
-
-    def foreign_toplevel_closed_old(self, handle):
-        if handle not in self.toplevel_buttons:
-            return
-        button: WindowButton = self.toplevel_buttons[handle]
-        wf_id = button.wf_ipc_id
-        if handle in self.toplevel_buttons:
-            self.remove(self.toplevel_buttons[handle])
-            self.toplevel_buttons.pop(handle)
-        if wf_id in self.toplevel_buttons_by_wf_id:
-            self.toplevel_buttons_by_wf_id.pop(wf_id)
-
-        self.set_all_rectangles()
 
     def make_context_menu(self):
         menu = Gio.Menu()
