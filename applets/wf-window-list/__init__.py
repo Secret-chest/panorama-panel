@@ -386,8 +386,11 @@ class WindowButton(Gtk.ToggleButton):
                 "tooltip-text",
                 GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
         )
+        self.previously_minimised = False
         self.on_new_app_id()
+        self.on_new_state()
         self.window.connect("notify::app_id", self.on_new_app_id)
+        self.window.connect("notify::state", self.on_new_state)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -530,8 +533,18 @@ class WindowButton(Gtk.ToggleButton):
                 pass
 
     def on_new_app_id(self, *args):
-        # This is called when the window app-id changes.
         self.set_icon_from_app_id(self.window.app_id)
+
+    def sync_with_window_state(self, window_state: WindowState):
+        if window_state.minimised != self.previously_minimised:
+            if window_state.minimised:
+                self.add_css_class("panorama-panel-window-list-minimised")
+            else:
+                self.remove_css_class("panorama-panel-window-list-minimised")
+            self.previously_minimsed = window_state.minimised
+
+    def on_new_state(self, *args):
+        self.sync_with_window_state(self.window.window_state)
 
     def do_clicked(self):
         self.window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
@@ -616,6 +629,7 @@ class WFWindowList(panorama_panel.Applet):
             config = {}
 
         self.set_homogeneous(True)
+        self.add_css_class("panorama-panel-window-list")
         self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256))
         self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
         self.show_only_this_output = config.get("show_only_this_output", True)
@@ -773,7 +787,7 @@ class WFWindowList(panorama_panel.Applet):
                             self.regenerate_buttons(delegate)
 
             except Exception as e:
-                print("Error reading Wayfire event:", e)
+                self.print_log("Error reading Wayfire event:", e)
         return True
 
     def drop_button(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
