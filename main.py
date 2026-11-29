@@ -259,7 +259,7 @@ class Panel(Gtk.Window):
         self.add_css_class("panorama-panel")
 
         Gtk4LayerShell.init_for_window(self)
-        Gtk4LayerShell.set_namespace(self, "com.roundabout_host.panorama.panel")
+        Gtk4LayerShell.set_namespace(self, "gl.pan.desktop.panel")
         Gtk4LayerShell.set_monitor(self, monitor)
 
         Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
@@ -522,7 +522,7 @@ PANEL_POSITIONS_REVERSE = {
 class PanoramaPanel(Gtk.Application):
     def __init__(self):
         super().__init__(
-                application_id="com.roundabout_host.roundabout.PanoramaPanel",
+                application_id="gl.pan.desktop.panel",
                 flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE
         )
         self.display = Gdk.Display.get_default()

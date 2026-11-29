@@ -59,7 +59,7 @@ class WayfireLogoutUI(Gtk.Window):
     def __init__(self):
         super().__init__()
 
-        self.set_application(Gtk.Application(application_id="com.roundabout_host.panorama.logout"))
+        self.set_application(Gtk.Application(application_id="gl.pan.desktop.panel.logout_ui"))
         hbox = Gtk.CenterBox()
         main_layout = Gtk.Grid()
         suspend = create_logout_ui_button("emblem-synchronizing", "Suspend")
