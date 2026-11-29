@@ -208,7 +208,7 @@ class WindowModel(GObject.Object):
         if self._window_state.focused:
             self._handle.activate(self.seat_box.value)
 
-    @GObject.Property
+    @GObject.Property(type=object)
     def window_state(self):
         return self._window_state
 
@@ -280,7 +280,7 @@ class WindowListForeignToplevelDelegate(GObject.Object):
         if handle not in self.windows_by_handle:
             self.windows_by_handle[handle] = WindowModel(handle, self.seat_box)
             self.windows_ordered.append(self.windows_by_handle[handle])
-            self.windows_by_handle[handle].connect("notify::wf_ipc_id", self.change_ipc_id)
+            self.windows_by_handle[handle].connect("notify::wf-ipc-id", self.change_ipc_id)
 
     def change_ipc_id(self, window, *args):
         self.windows_by_ipc_id[window.wf_ipc_id] = window
@@ -389,8 +389,8 @@ class WindowButton(Gtk.ToggleButton):
         self.previously_minimised = False
         self.on_new_app_id()
         self.on_new_state()
-        self.window.connect("notify::app_id", self.on_new_app_id)
-        self.window.connect("notify::state", self.on_new_state)
+        self.window.connect("notify::app-id", self.on_new_app_id)
+        self.window.connect("notify::window-state", self.on_new_state)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -541,7 +541,7 @@ class WindowButton(Gtk.ToggleButton):
                 self.add_css_class("panorama-panel-window-list-minimised")
             else:
                 self.remove_css_class("panorama-panel-window-list-minimised")
-            self.previously_minimsed = window_state.minimised
+            self.previously_minimised = window_state.minimised
 
     def on_new_state(self, *args):
         self.sync_with_window_state(self.window.window_state)
