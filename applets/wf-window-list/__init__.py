@@ -344,9 +344,6 @@ class WindowListForeignToplevelDelegate(GObject.Object):
         self.emit("closed", self.windows_by_handle[handle])
         self.windows_by_handle.pop(handle)
 
-    def foreign_toplevel_refresh(self):
-        return
-
 
 def ensure_delegate(application) -> WindowListForeignToplevelDelegate:
     if not hasattr(application, "wf_window_list_toplevel_delegate"):

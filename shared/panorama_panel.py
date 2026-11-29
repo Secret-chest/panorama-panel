@@ -111,9 +111,6 @@ class Applet(Gtk.Box):
     def foreign_toplevel_closed(self, toplevel):
         pass
 
-    def foreign_toplevel_refresh(self):
-        pass
-
 
 def track_popover(popover: Gtk.Popover):
     popover.connect("show", lambda *args: _popover_shown(popover))

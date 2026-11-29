@@ -469,13 +469,6 @@ class Panel(Gtk.Window):
                 applet.foreign_toplevel_closed(toplevel)
                 applet = applet.get_next_sibling()
 
-    def foreign_toplevel_refresh(self):
-        for area in (self.left_area, self.centre_area, self.right_area):
-            applet = area.get_first_child()
-            while applet:
-                applet.foreign_toplevel_refresh()
-                applet = applet.get_next_sibling()
-
 
 def get_all_subclasses(klass: type) -> list[type]:
     subclasses = []
@@ -550,7 +543,6 @@ class PanoramaPanel(Gtk.Application):
         self.drags = {}
         self.wl_output_ids = set()
         self.started = False
-        self.all_handles: set[ZwlrForeignToplevelHandleV1] = set()
         self.foreign_toplevel_manager_id = None
         self.foreign_toplevel_version = None
         self.foreign_toplevel_delegates = []
@@ -564,20 +556,14 @@ class PanoramaPanel(Gtk.Application):
             _("NAME")
         )
 
-    def destroy_foreign_toplevel_manager(self):
-        self.foreign_toplevel_manager.destroy()
-        self.wl_globals.remove(self.foreign_toplevel_manager)
-        self.foreign_toplevel_manager = None
-        self.foreign_toplevel_refresh()
-
     def on_foreign_toplevel_manager_finish(self, manager: ZwlrForeignToplevelManagerV1):
         if self.foreign_toplevel_manager:
-            self.destroy_foreign_toplevel_manager()
+            self.foreign_toplevel_manager.destroy()
+            self.wl_globals.remove(self.foreign_toplevel_manager)
+            self.foreign_toplevel_manager = None
 
     def on_new_toplevel(self, manager: ZwlrForeignToplevelManagerV1,
                          handle: ZwlrForeignToplevelHandleV1):
-        self.all_handles.add(handle)
-
         for panel in self.panels:
             panel.foreign_toplevel_new(manager, handle)
         handle.dispatcher["title"] = self.on_title_changed
@@ -623,18 +609,6 @@ class PanoramaPanel(Gtk.Application):
         for panel in self.panels:
             panel.foreign_toplevel_closed(handle)
         handle.destroy()
-        self.all_handles.discard(handle)
-
-    def foreign_toplevel_refresh(self):
-        for handler in self.foreign_toplevel_delegates:
-            handler.foreign_toplevel_refresh()
-        for handle in self.all_handles:
-            handle.destroy()
-
-        self.all_handles = set()
-
-        for panel in self.panels:
-            panel.foreign_toplevel_refresh()
 
     def receive_output_name(self, output: WlOutput, name: str):
         output.name = name
