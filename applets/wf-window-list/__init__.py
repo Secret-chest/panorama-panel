@@ -457,15 +457,10 @@ class WindowButton(Gtk.ToggleButton):
     def on_button_enter(self, button, x, y):
         if self.popover_open:
             return
-        message = self.window_list.get_msg_template("live_previews/request_stream")
-        message["data"]["id"] = self.wf_ipc_id
-        self.wf_sock.send_json(message)
 
     def on_button_leave(self, button):
         if self.popover_open:
             return
-        message = self.window_list.get_msg_template("live_previews/release_output")
-        self.wf_sock.send_json(message)
 
     def show_menu(self, gesture, n_presses, x, y):
         if self.window_list.live_preview_tooltips:
@@ -597,14 +592,14 @@ class TooltipMedia(Gtk.Picture):
         if self.frame:
             self.frame.destroy()
 
-        wl_output = self.window_list.get_live_preview_output()
-
-        if not wl_output:
-            return
-
-        self.frame = self.screencopy_manager.capture_output(1, wl_output)
-        self.frame.dispatcher["buffer"] = self.frame_handle_buffer
-        self.frame.dispatcher["ready"] = self.frame_ready
+        # wl_output = self.window_list.get_live_preview_output()
+        #
+        # if not wl_output:
+        #     return
+        #
+        # self.frame = self.screencopy_manager.capture_output(1, wl_output)
+        # self.frame.dispatcher["buffer"] = self.frame_handle_buffer
+        # self.frame.dispatcher["ready"] = self.frame_ready
 
     def on_tick(self, widget, clock):
         self.request_next_frame()
@@ -675,12 +670,6 @@ class WFWindowList(panorama_panel.Applet):
             from wayfire.core.template import get_msg_template
             self.wf_socket = wayfire.WayfireSocket()
             self.get_msg_template = get_msg_template
-            if "live_previews/request_stream" in self.wf_socket.list_methods():
-                self.live_preview_tooltips = True
-                print("WFWindowList: Live Preview Tooltips: enabled")
-            else:
-                print("WFWindowList: Live Preview Tooltips: disabled")
-                print("- Live preview tooltips requires wayfire wf-live-previews plugin. Is it enabled?")
             self.wf_socket.watch(["view-workspace-changed", "wset-workspace-changed"])
             fd = self.wf_socket.client.fileno()
             GLib.io_add_watch(GLib.IOChannel.unix_new(fd), GLib.IO_IN, self.on_wf_event, priority=GLib.PRIORITY_HIGH)
@@ -708,12 +697,6 @@ class WFWindowList(panorama_panel.Applet):
 
         if delegate.seat_box.value is None:
             delegate.seat_box.value = self.wl_seat
-
-        # TODO:
-        # switch everything over to reactivity, make buttons respond to
-        # click, show focus in buttons, make workspace filtering work
-        # again, check live-preview...
-        # Look at how buttons were formerly created.
 
         self.regenerate_buttons(delegate)
 
@@ -842,21 +825,8 @@ class WFWindowList(panorama_panel.Applet):
 
         self.output = None
         self.wl_shm = self.get_root().get_application().wl_shm
-        self.screencopy_manager = self.get_root().get_application().screencopy_manager
-        self.live_preview_output_name = None
-
-    def set_live_preview_output(self, output):
-        self.output = output
-
-    def get_live_preview_output(self):
-        return self.output
 
     def wl_output_enter(self, output, name):
-        if name.startswith("live-preview"):
-            self.set_live_preview_output(output)
-            return
-        if name.startswith("live-preview"):
-            return
         if not self.my_output and name == self.get_root().monitor_name:
             self.wl_surface = None
             if self.get_root().get_native().get_surface():
@@ -866,13 +836,6 @@ class WFWindowList(panorama_panel.Applet):
                 self.wl_surface = WlSurface()
                 self.wl_surface._ptr = wl_surface_ptr
             self.my_output = output
-        else:
-            # toplevel_buttons = self.toplevel_buttons.copy()
-            # for handle in toplevel_buttons:
-            #     button = self.toplevel_buttons[handle]
-            #     if output != button.output:
-            #         self.foreign_toplevel_closed(handle)
-            pass
 
     def set_all_rectangles(self):
         child = self.get_first_child()

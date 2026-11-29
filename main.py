@@ -539,7 +539,6 @@ class PanoramaPanel(Gtk.Application):
         self.applets_window = None
         self.edit_mode = False
         self.output_proxies = []
-        self.live_preview_output = None
         self.drags = {}
         self.wl_output_ids = set()
         self.started = False
@@ -613,24 +612,14 @@ class PanoramaPanel(Gtk.Application):
     def receive_output_name(self, output: WlOutput, name: str):
         output.name = name
         self.wl_output_ids.add(output.global_name)
-        if not output.name.startswith("live-preview"):
-            GLib.idle_add(self.generate_panels, output, output.name)
-        if not output.name.startswith("live-preview"):
-            # if self.foreign_toplevel_manager:
-            #     self.foreign_toplevel_manager.stop()
-            #     self.wl_display.roundtrip()
-            #     if self.foreign_toplevel_manager:
-            #         self.destroy_foreign_toplevel_manager()
-            if not self.foreign_toplevel_manager:
-                self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
-                self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
-                self.wl_globals.append(self.foreign_toplevel_manager)
-                self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
-                self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
-                self.wl_display.roundtrip()
-            pass
-        else:
-            self.live_preview_output = output
+        GLib.idle_add(self.generate_panels, output, output.name)
+        if not self.foreign_toplevel_manager:
+            self.foreign_toplevel_manager = self.registry.bind(self.foreign_toplevel_manager_id, ZwlrForeignToplevelManagerV1, self.foreign_toplevel_version)
+            self.foreign_toplevel_manager.id = self.foreign_toplevel_manager_id
+            self.wl_globals.append(self.foreign_toplevel_manager)
+            self.foreign_toplevel_manager.dispatcher["toplevel"] = self.on_new_toplevel
+            self.foreign_toplevel_manager.dispatcher["finished"] = self.on_foreign_toplevel_manager_finish
+            self.wl_display.roundtrip()
         print(f"Monitor {output.name} connected", file=sys.stderr)
 
     def idle_proxy_cover(self, output_name):
@@ -740,9 +729,6 @@ class PanoramaPanel(Gtk.Application):
                         area.append(applet_widget)
                         applet_widget.wl_output_enter(output, output.name)
                         applet_widget.placed()
-
-                if self.live_preview_output:
-                    panel.wl_output_enter(self.live_preview_output, self.live_preview_output.name)
 
     def set_css(self):
         css_provider = Gtk.CssProvider()
