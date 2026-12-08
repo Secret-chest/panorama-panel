@@ -131,6 +131,9 @@ class WindowState:
     def toggling_minimised(self):
         return dataclasses.replace(self, minimised=(not self.minimised))
 
+    def minimising(self):
+        return dataclasses.replace(self, minimised=True, focused=False)
+
     def toggling_maximised(self):
         return dataclasses.replace(self, maximised=(not self.maximised))
 
@@ -290,9 +293,18 @@ class WindowGroup(GObject.Object):
     def __init__(self):
         super().__init__()
         self.windows: list[WindowModel] = []
+        self.selected = None
 
     @GObject.Signal
     def reordering(self): pass
+
+    @GObject.Signal(arg_types=(object,))
+    def select(self, window):
+        print("selected")
+        if self.selected is not None and self.selected is not window:
+            self.selected.window_state = self.selected.window_state.minimising()
+            self.selected = window
+            self.selected.window_state = self.selected.window_state.activating()
 
     def append(self, window: WindowModel):
         self.windows.append(window)
@@ -300,6 +312,8 @@ class WindowGroup(GObject.Object):
 
     def remove(self, window: WindowModel):
         self.windows.remove(window)
+        if self.selected is window:
+            self.selected = None
         self.emit("reordering")
 
 
@@ -327,6 +341,7 @@ class WindowListForeignToplevelDelegate(GObject.Object):
             self.windows_by_handle[handle].group = new_group
             new_group.append(self.windows_by_handle[handle])
             self.window_groups.append(new_group)
+            new_group.emit("select", self.windows_by_handle[handle])
 
     def change_ipc_id(self, window, *args):
         self.windows_by_ipc_id[window.wf_ipc_id] = window
@@ -366,9 +381,11 @@ class WindowListForeignToplevelDelegate(GObject.Object):
 
     def foreign_toplevel_state(self, handle, state):
         self.ensure_handle(handle)
-        self.windows_by_handle[handle]._window_state = WindowState.from_state_array(state)
-        self.windows_by_handle[handle].notify("window_state")
-        self.emit("state", self.windows_by_handle[handle], state)
+        window = self.windows_by_handle[handle]
+        window._window_state = WindowState.from_state_array(state)
+        window.notify("window_state")
+        self.emit("state", window, state)
+        window.group.emit("select", window)
 
     @GObject.Signal(arg_types=(object, str))
     def app_id(self, window, app_id):
@@ -509,7 +526,7 @@ class WindowButton(Gtk.ToggleButton):
         self.window.window_state = self.window.window_state.activating()
 
     def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
-        app = self.get_root().get_application()
+        app = self.window_list.application
         app.drags[id(self)] = self
         value = GObject.Value()
         value.init(GObject.TYPE_UINT64)
@@ -652,8 +669,9 @@ class WFWindowList(panorama_panel.Applet):
     description = _("Traditional window list (for Wayfire and other wlroots compositors)")
     icon = Gio.ThemedIcon.new("preferences-system-windows")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
-        super().__init__(orientation=orientation, config=config, **kwargs)
+    def __init__(self, application, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, application=application, **kwargs)
+        self.application = application
         if config is None:
             config = {}
 
@@ -965,8 +983,9 @@ class GroupingWFWindowList(panorama_panel.Applet):
     description = _("Window list with user-managed exclusive groups (for Wayfire and other wlroots compositors)")
     icon = Gio.ThemedIcon.new("preferences-system-windows")
 
-    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
-        super().__init__(orientation=orientation, config=config, **kwargs)
+    def __init__(self, application, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, application=application, **kwargs)
+        self.application = application
         if config is None:
             config = {}
 
@@ -1044,10 +1063,9 @@ class GroupingWFWindowList(panorama_panel.Applet):
             self.wl_surface = WlSurface()
             self.wl_surface._ptr = wl_surface_ptr
 
-        app = self.get_root().get_application()
-        delegate = ensure_delegate(app)
+        delegate = ensure_delegate(self.application)
 
-        self.wl_seat = self.get_root().get_application().wl_seat
+        self.wl_seat = self.application.wl_seat
 
         if delegate.seat_box.value is None:
             delegate.seat_box.value = self.wl_seat
@@ -1094,7 +1112,7 @@ class GroupingWFWindowList(panorama_panel.Applet):
         return None
 
     def on_wf_event(self, source, condition):
-        delegate = ensure_delegate(self.get_root().get_application())
+        delegate = ensure_delegate(self.application)
         if condition & GLib.IO_IN:
             try:
                 message = self.wf_socket.read_next_event()
@@ -1115,13 +1133,13 @@ class GroupingWFWindowList(panorama_panel.Applet):
         return True
 
     def drop_button(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        button: WindowButton = self.get_root().get_application().drags.pop(value)
+        button: WindowButton = self.application.drags.pop(value)
         if button.get_parent() is not self:
             # Prevent dropping a button from another window list
             return False
 
         self.remove(button)
-        delegate = ensure_delegate(self.get_root().get_application())
+        delegate = ensure_delegate(self.application)
         delegate.windows_ordered.remove(button.window)
         # Find the position where to insert the button
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
@@ -1156,7 +1174,7 @@ class GroupingWFWindowList(panorama_panel.Applet):
         self.my_output = None
 
         self.output = None
-        self.wl_shm = self.get_root().get_application().wl_shm
+        self.wl_shm = self.application.wl_shm
 
     def wl_output_enter(self, output, name):
         if not self.my_output and name == self.get_root().monitor_name:
@@ -1214,7 +1232,7 @@ class GroupingWFWindowList(panorama_panel.Applet):
         #     self.filter_to_wf_workspace()
         # else:
         #     self.remove_workspace_filtering()
-        self.regenerate_buttons(ensure_delegate(self.get_root().get_application()))
+        self.regenerate_buttons(ensure_delegate(self.application))
 
     def update_button_options(self, adjustment):
         self.window_button_options.max_width = adjustment.get_value()
