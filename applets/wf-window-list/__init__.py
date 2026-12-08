@@ -42,14 +42,13 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("GdkWayland", "4.0")
 
-from gi.repository import Gtk, GLib, Gtk4LayerShell, Gio, Gdk, Pango, GObject, GioUnix
+from gi.repository import Gtk, GLib, Gio, Gdk, Pango, GObject, GioUnix
 
 
 module_directory = Path(__file__).resolve().parent
 
 locale.bindtextdomain("panorama-window-list", module_directory / "locale")
 _ = lambda x: locale.dgettext("panorama-window-list", x)
-
 
 import ctypes
 from cffi import FFI
@@ -144,49 +143,69 @@ class WindowState:
 
 from gi.repository import Gtk, Gdk
 
-class WindowButtonOptions:
-    def __init__(self, max_width: int):
-        self.max_width = max_width
+class WindowButtonOptions(GObject.Object):
+    def __init__(self, max_width: int, max_list_height: int):
+        super().__init__()
+        self._max_width = max_width
+        self._max_list_height = max_list_height
+
+    @GObject.Property(type=int)
+    def max_width(self):
+        return self._max_width
+
+    @max_width.setter
+    def max_width(self, max_width):
+        self._max_width = max_width
+
+    @GObject.Property(type=int)
+    def max_list_height(self):
+        return self._max_list_height
+
+    @max_list_height.setter
+    def max_list_height(self, max_list_height):
+        self._max_list_height = max_list_height
+
 
 class WindowButtonLayoutManager(Gtk.LayoutManager):
-    def __init__(self, options: WindowButtonOptions, button: WindowButton, **kwargs):
+    def __init__(self, options: WindowButtonOptions, button: Gtk.Button, **kwargs):
         super().__init__(**kwargs)
         self.options = options
         self.button = button
 
     def do_measure(self, widget, orientation, for_size):
         child = widget.get_first_child()
-        if child is None:
-            return 0, 0, 0, 0
+        # if child is None:
+        #     return 0, 0, 0, 0
 
         if orientation == Gtk.Orientation.HORIZONTAL:
             min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
             width = self.options.max_width
             return min_width, width, min_height, nat_height
         else:
-            min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.VERTICAL, for_size)
-            return min_height, nat_height, 0, 0
+            min_height, nat_height, min_baseline, nat_baseline = child.measure(Gtk.Orientation.VERTICAL, for_size)
+            return min_height, nat_height, min_baseline, nat_baseline
 
     def do_allocate(self, widget, width, height, baseline):
-        child = widget.get_first_child()
-        if child is None:
-            return
         alloc_width = min(width, self.options.max_width)
         alloc = Gdk.Rectangle()
         alloc.x = 0
         alloc.y = 0
         alloc.width = alloc_width
         alloc.height = height
-        child.allocate(alloc.width, alloc.height, baseline)
+        child = widget.get_first_child()
+        while child is not None:
+            if child.should_layout() and not GObject.type_is_a(child, Gtk.Native):
+                child.allocate(alloc.width, alloc.height, baseline)
+            child = child.get_next_sibling()
         if alloc.width > 0 and alloc.height > 0 and self.button.window_list.wl_surface:
             x, y = widget.translate_coordinates(self.button.get_root(), 0, 0)
             x = int(x)
             y = int(y)
-            self.button.window.set_rectangle(self.button.window_list.wl_surface, x, y, alloc.width, alloc.height)
+            self.button.set_rectangle()
 
 
 class WindowModel(GObject.Object):
-    def __init__(self, handle, seat_box, *args, **kwargs):
+    def __init__(self, handle, seat_box, group, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._window_state = WindowState(False, False, False, False)
         self._title = None
@@ -195,6 +214,7 @@ class WindowModel(GObject.Object):
         self._app_id = None
         self.outputs = set()
         self.seat_box = seat_box
+        self.group = group
 
     def _new_window_state(self, *args):
         if self._window_state.minimised:
@@ -242,7 +262,7 @@ class WindowModel(GObject.Object):
         app_ids = value.split()
         for app_id in app_ids:
             if app_id.startswith("wf-ipc-"):
-                self._wf_ipc_id = int(app_id.removeprefix("wf-ipc-"))
+                self.wf_ipc_id = int(app_id.removeprefix("wf-ipc-"))
         self._app_id = value
 
     @GObject.Signal(arg_types=(object,))
@@ -261,7 +281,26 @@ class WindowModel(GObject.Object):
         self.emit("closed")
 
     def set_rectangle(self, surface, x, y, w, h):
+        print(self, surface, x, y, w, h)
+        return
         self._handle.set_rectangle(surface, x, y, w, h)
+
+
+class WindowGroup(GObject.Object):
+    def __init__(self):
+        super().__init__()
+        self.windows: list[WindowModel] = []
+
+    @GObject.Signal
+    def reordering(self): pass
+
+    def append(self, window: WindowModel):
+        self.windows.append(window)
+        self.emit("reordering")
+
+    def remove(self, window: WindowModel):
+        self.windows.remove(window)
+        self.emit("reordering")
 
 
 class WindowListForeignToplevelDelegate(GObject.Object):
@@ -270,17 +309,24 @@ class WindowListForeignToplevelDelegate(GObject.Object):
         self.windows_by_handle: dict[ZwlrForeignToplevelHandleV1, WindowModel] = {}
         self.windows_by_ipc_id: dict[int, WindowModel] = {}
         self.windows_ordered: list[WindowModel] = []
+        self.window_groups: list[WindowGroup] = []
         self.seat_box: Box[WlSeat] = Box(None)
 
     @GObject.Signal
-    def reordering(self):
-        pass
+    def reordering(self): pass
+
+    @GObject.Signal
+    def reordering_groups(self): pass
 
     def ensure_handle(self, handle):
         if handle not in self.windows_by_handle:
-            self.windows_by_handle[handle] = WindowModel(handle, self.seat_box)
+            self.windows_by_handle[handle] = WindowModel(handle, self.seat_box, None)
             self.windows_ordered.append(self.windows_by_handle[handle])
             self.windows_by_handle[handle].connect("notify::wf-ipc-id", self.change_ipc_id)
+            new_group = WindowGroup()
+            self.windows_by_handle[handle].group = new_group
+            new_group.append(self.windows_by_handle[handle])
+            self.window_groups.append(new_group)
 
     def change_ipc_id(self, window, *args):
         self.windows_by_ipc_id[window.wf_ipc_id] = window
@@ -288,6 +334,7 @@ class WindowListForeignToplevelDelegate(GObject.Object):
     @GObject.Signal(arg_types=(object, object))
     def output_enter(self, window, output):
         self.emit("reordering")
+        self.emit("reordering_groups")
 
     def foreign_toplevel_output_enter(self, handle, output):
         self.ensure_handle(handle)
@@ -297,6 +344,7 @@ class WindowListForeignToplevelDelegate(GObject.Object):
     @GObject.Signal(arg_types=(object, object))
     def output_leave(self, window, output):
         self.emit("reordering")
+        self.emit("reordering_groups")
 
     def foreign_toplevel_output_leave(self, handle, output):
         self.ensure_handle(handle)
@@ -333,7 +381,9 @@ class WindowListForeignToplevelDelegate(GObject.Object):
 
     @GObject.Signal(arg_types=(object,))
     def closed(self, window):
+        window.group.remove(window)
         self.emit("reordering")
+        self.emit("reordering_groups")
 
     def foreign_toplevel_closed(self, handle):
         self.ensure_handle(handle)
@@ -360,8 +410,6 @@ class WindowButton(Gtk.ToggleButton):
         super().__init__(**kwargs)
 
         self.window: WindowModel = window
-        self.wf_sock = window_list.wf_socket
-        self.wf_ipc_id: typing.Optional[int] = None
 
         self.window_list = window_list
         self.popover_open = False
@@ -440,34 +488,7 @@ class WindowButton(Gtk.ToggleButton):
         if not self.window_list.live_preview_tooltips:
             return
 
-        self.custom_tooltip_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.custom_tooltip_content.append(TooltipMedia(window_list))
-        self.hover_point = 0, 0
-        self.hover_timeout = None
-        self.connect("query-tooltip", self.query_tooltip)
-        self.set_has_tooltip(True)
-        motion_controller = Gtk.EventControllerMotion()
-        motion_controller.connect("enter", self.on_button_enter)
-        motion_controller.connect("leave", self.on_button_leave)
-        self.add_controller(motion_controller)
-
-    def query_tooltip(self, widget, x, y, keyboard_mode, tooltip):
-        if self.window_list.get_live_preview_output() is None:
-            return False
-        tooltip.set_custom(self.custom_tooltip_content)
-        return True
-
-    def on_button_enter(self, button, x, y):
-        if self.popover_open:
-            return
-
-    def on_button_leave(self, button):
-        if self.popover_open:
-            return
-
     def show_menu(self, gesture, n_presses, x, y):
-        if self.window_list.live_preview_tooltips:
-            self.on_button_leave(None)
         self.popover_open = True
         self.popover_menu.popup()
 
@@ -547,76 +568,84 @@ class WindowButton(Gtk.ToggleButton):
         self.sync_with_window_state(self.window.window_state)
 
     def do_clicked(self):
-        self.window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
+        self.set_rectangle()
         if self.window.window_state.minimised or not self.window.window_state.focused:
             self.activate_window()
         else:
             self.minimise_associated()
 
+    def set_rectangle(self):
+        self.window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
 
-class TooltipMedia(Gtk.Picture):
-    def __init__(self, window_list):
-        super().__init__()
-        self.frame: ZwlrScreencopyFrameV1 = None
-        self.screencopy_manager = window_list.screencopy_manager
-        self.wl_shm = window_list.wl_shm
+
+class MemberPopover(Gtk.Popover):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+
+class WindowGroupButton(Gtk.ToggleButton):
+    def __init__(self, window_group: WindowGroup, window_list, is_in_workspace, my_output, **kwargs):
+        super().__init__(**kwargs, has_frame=False)
+        self.window_group: WindowGroup = window_group
         self.window_list = window_list
+        self.is_in_workspace = is_in_workspace
+        self.my_output = my_output
+        self.set_child(Gtk.Label.new("TEST"))
 
-        self.buffer_width = 200
-        self.buffer_height = 200
-        self.buffer_stride = 200 * 4
-
-        self.screencopy_data = None
-        self.wl_buffer = None
-        self.size = 0
-
-        self.add_tick_callback(self.on_tick)
-
-    def frame_handle_buffer(self, frame, pixel_format, width, height, stride):
-        size = width * height * int(stride / width)
-        if self.size != size:
-            self.set_size_request(width, height)
-            self.size = size
-            anon_file = AnonymousFile(self.size)
-            anon_file.open()
-            fd = anon_file.fd
-            self.screencopy_data = mmap.mmap(fileno=fd, length=self.size, access=(mmap.ACCESS_READ | mmap.ACCESS_WRITE), offset=0)
-            pool = self.wl_shm.create_pool(fd, self.size)
-            self.wl_buffer = pool.create_buffer(0, width, height, stride, pixel_format)
-            pool.destroy()
-            anon_file.close()
-            self.buffer_width = width
-            self.buffer_height = height
-            self.buffer_stride = stride
-        self.frame.copy(self.wl_buffer)
-
-    def frame_ready(self, frame, tv_sec_hi, tv_sec_low, tv_nsec):
-        self.screencopy_data.seek(0)
-        texture = Gdk.MemoryTexture.new(
-            width=self.buffer_width,
-            height=self.buffer_height,
-            format=Gdk.MemoryFormat.R8G8B8A8,
-            bytes=GLib.Bytes(self.screencopy_data.read(self.size)),
-            stride=self.buffer_stride
+        self.list_popover = MemberPopover(
+            has_arrow=False
         )
-        self.set_paintable(texture)
+        self.list_popover.set_parent(self)
 
-    def request_next_frame(self):
-        if self.frame:
-            self.frame.destroy()
+        self.member_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
-        # wl_output = self.window_list.get_live_preview_output()
-        #
-        # if not wl_output:
-        #     return
-        #
-        # self.frame = self.screencopy_manager.capture_output(1, wl_output)
-        # self.frame.dispatcher["buffer"] = self.frame_handle_buffer
-        # self.frame.dispatcher["ready"] = self.frame_ready
+        self.scroller = Gtk.ScrolledWindow(
+                hscrollbar_policy=Gtk.PolicyType.NEVER,
+                vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+                propagate_natural_height=True
+        )
+        self.window_list.window_button_options.bind_property(
+                "max_list_height",
+                self.scroller,
+                "max_content_height",
+                GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
+        )
+        self.scroller.set_child(self.member_list)
+        self.list_popover.set_child(self.scroller)
 
-    def on_tick(self, widget, clock):
-        self.request_next_frame()
-        return GLib.SOURCE_CONTINUE
+        self.window_group.connect("reordering", self.on_reorder)
+
+    def do_clicked(self):
+        if self.list_popover.get_visible():
+            self.list_popover.popdown()
+        else:
+            self.member_list.set_size_request(self.window_list.window_button_options.max_width, -1)
+            self.list_popover.popup()
+    
+    def do_size_allocate(self, width, height, baseline):
+        Gtk.ToggleButton.do_size_allocate(self, width, height, baseline)
+        self.list_popover.set_size_request(width, -1)
+        self.list_popover.present()
+
+    def do_dispose(self, *args):
+        super().do_dispose(*args)
+        self.list_popover.unparent()
+
+    def popdown(self):
+        if self.will_popdown:
+            self.list_popover.popdown()
+        self.will_popdown = False
+        return False
+
+    def on_reorder(self, group):
+        print("reordering!")
+
+    def set_rectangle(self):
+        if not self.is_visible():
+            return
+        for window in self.window_group.windows:
+            window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
+
 
 class WFWindowList(panorama_panel.Applet):
     name = _("Wayfire window list")
@@ -630,11 +659,11 @@ class WFWindowList(panorama_panel.Applet):
 
         self.set_homogeneous(True)
         self.add_css_class("panorama-panel-window-list")
-        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256))
+        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256), config.get("max_list_height", 576))
         self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
         self.show_only_this_output = config.get("show_only_this_output", True)
         self.icon_size = config.get("icon_size", 24)
-        
+
         self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
         self.toplevel_buttons_by_wf_id: dict[int, WindowButton] = {}
         # This button doesn't belong to any window but is used for the button group and to be
@@ -677,6 +706,11 @@ class WFWindowList(panorama_panel.Applet):
 
         self.add_controller(self.drop_target)
 
+    @classmethod
+    def startup_hook(cls, app):
+        ensure_delegate(app)
+
+    def placed(self):
         # Make a Wayfire socket for workspace handling
         self.live_preview_tooltips = False
         try:
@@ -691,11 +725,6 @@ class WFWindowList(panorama_panel.Applet):
             # Wayfire raises Exception itself, so it cannot be narrowed down
             self.wf_socket = None
 
-    @classmethod
-    def startup_hook(cls, app):
-        ensure_delegate(app)
-
-    def placed(self):
         self.wl_surface = None
         if self.get_root().get_native().get_surface():
             wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
@@ -739,13 +768,13 @@ class WFWindowList(panorama_panel.Applet):
                 return 0 <= mid_x < output_width and 0 <= mid_y < output_height and self.my_output in window.outputs
 
         for button in self.toplevel_buttons.values():
-                self.remove(button)
+            self.remove(button)
         self.toplevel_buttons = {}
         self.toplevel_buttons_by_wf_id = {}
 
         for window in delegate.windows_ordered:
-            if (self.show_only_this_output
-                    and self.my_output in window.outputs
+            if ((not self.show_only_this_output
+                    or self.my_output in window.outputs)
                     and is_in_workspace(window)):
                 button = WindowButton(window, self)
                 button.set_group(self.initial_button)
@@ -807,19 +836,13 @@ class WFWindowList(panorama_panel.Applet):
                 allocation = child.get_allocation()
                 child_x, child_y = child.translate_coordinates(self, 0, 0)
                 if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
-                    midpoint = child_x + allocation.width / 2
-                    if x < midpoint:
-                        # button.insert_before(self, child)
-                        i = delegate.windows_ordered.index(child.window)
-                        delegate.windows_ordered.insert(i, button.window)
-                        break
-                elif self.get_orientation() == Gtk.Orientation.VERTICAL:
-                    midpoint = child_y + allocation.height / 2
-                    if y < midpoint:
-                        # button.insert_before(self, child)
-                        i = delegate.windows_ordered.index(child.window)
-                        delegate.windows_ordered.insert(i, button.window)
-                        break
+                    fraction = (x - child_x) / allocation.width
+                else:
+                    fraction = (y - child_y) / allocation.height
+                if fraction < 0.5:
+                    i = delegate.windows_ordered.index(child.window)
+                    delegate.windows_ordered.insert(i, button.window)
+                    break
             child = child.get_next_sibling()
         else:
             # self.append(button)
@@ -846,7 +869,7 @@ class WFWindowList(panorama_panel.Applet):
             if self.get_root().get_native().get_surface():
                 wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
                         ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
-                            self.get_root().get_native().get_surface().__gpointer__, None)))
+                                self.get_root().get_native().get_surface().__gpointer__, None)))
                 self.wl_surface = WlSurface()
                 self.wl_surface._ptr = wl_surface_ptr
             self.my_output = output
@@ -857,7 +880,7 @@ class WFWindowList(panorama_panel.Applet):
             if isinstance(child, WindowButton):
                 x, y, w, h = get_widget_rect(child)
                 if w > 0 and h > 0:
-                    child.window_id.set_rectangle(self.wl_surface, x, y, w, h)
+                    child.window.set_rectangle(self.wl_surface, x, y, w, h)
 
             child = child.get_next_sibling()
 
@@ -924,6 +947,292 @@ class WFWindowList(panorama_panel.Applet):
             "max_button_width": self.window_button_options.max_width,
             "show_only_this_wf_workspace": self.show_only_this_wf_workspace,
             "show_only_this_output": self.show_only_this_output,
+        }
+
+    def make_draggable(self):
+        for button in self.toplevel_buttons.values():
+            button.remove_controller(button.drag_source)
+            button.set_sensitive(False)
+
+    def restore_drag(self):
+        for button in self.toplevel_buttons.values():
+            button.add_controller(button.drag_source)
+            button.set_sensitive(True)
+
+
+class GroupingWFWindowList(panorama_panel.Applet):
+    name = _("Grouping Wayfire window list")
+    description = _("Window list with user-managed exclusive groups (for Wayfire and other wlroots compositors)")
+    icon = Gio.ThemedIcon.new("preferences-system-windows")
+
+    def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
+        super().__init__(orientation=orientation, config=config, **kwargs)
+        if config is None:
+            config = {}
+
+        self.set_homogeneous(True)
+        self.add_css_class("panorama-panel-window-list")
+        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256), config.get("max_list_height", 576))
+        self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
+        self.show_only_this_output = config.get("show_only_this_output", True)
+        self.icon_size = config.get("icon_size", 24)
+
+        self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
+        self.toplevel_buttons_by_wf_id: dict[int, WindowButton] = {}
+        self.group_buttons: dict[WindowGroup, WindowGroupButton] = {}
+
+        self.my_output: WlOutput = None
+        self.wl_surface: WlSurface = None
+        self.compositor: WlCompositor = None
+        self.wl_seat: WlSeat = None
+        self.output = None
+        self.wl_shm: WlShmPool = None
+        #self.manager = None
+        self.screencopy_manager = None
+        self.live_preview_output_name = None
+
+        self.context_menu = self.make_context_menu()
+        panorama_panel.track_popover(self.context_menu)
+
+        right_click_controller = Gtk.GestureClick()
+        right_click_controller.set_button(3)
+        right_click_controller.connect("pressed", self.show_context_menu)
+
+        self.add_controller(right_click_controller)
+
+        action_group = Gio.SimpleActionGroup()
+        options_action = Gio.SimpleAction.new("options", None)
+        options_action.connect("activate", self.show_options)
+        action_group.add_action(options_action)
+        self.insert_action_group("applet", action_group)
+        # Wait for the widget to be in a layer-shell window before doing this
+        self.connect("realize", self.get_wl_resources)
+
+        self.options_window = None
+
+        # Support button reordering
+        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
+        self.drop_target.set_gtypes([GObject.TYPE_UINT64])
+        self.drop_target.connect("drop", self.drop_button)
+
+        self.add_controller(self.drop_target)
+
+    @classmethod
+    def startup_hook(cls, app):
+        ensure_delegate(app)
+
+    def placed(self):
+        # Make a Wayfire socket for workspace handling
+        self.live_preview_tooltips = False
+        try:
+            import wayfire
+            from wayfire.core.template import get_msg_template
+            self.wf_socket = wayfire.WayfireSocket()
+            self.get_msg_template = get_msg_template
+            self.wf_socket.watch(["view-workspace-changed", "wset-workspace-changed"])
+            fd = self.wf_socket.client.fileno()
+            GLib.io_add_watch(GLib.IOChannel.unix_new(fd), GLib.IO_IN, self.on_wf_event, priority=GLib.PRIORITY_HIGH)
+        except:
+            # Wayfire raises Exception itself, so it cannot be narrowed down
+            self.wf_socket = None
+
+        self.wl_surface = None
+        if self.get_root().get_native().get_surface():
+            wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                    ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                            self.get_root().get_native().get_surface().__gpointer__, None)))
+            self.wl_surface = WlSurface()
+            self.wl_surface._ptr = wl_surface_ptr
+
+        app = self.get_root().get_application()
+        delegate = ensure_delegate(app)
+
+        self.wl_seat = self.get_root().get_application().wl_seat
+
+        if delegate.seat_box.value is None:
+            delegate.seat_box.value = self.wl_seat
+
+        self.regenerate_buttons(delegate)
+
+        delegate.connect("reordering_groups", self.regenerate_buttons)
+
+    def regenerate_buttons(self, delegate):
+        def is_in_workspace(window):
+            return True
+
+        ipc_output = self.get_wf_output_by_name(self.get_root().monitor_name)
+        if ipc_output and self.show_only_this_wf_workspace:
+            def is_in_workspace(window: WindowModel):
+                wf_id = window.wf_ipc_id
+                view = self.wf_socket.get_view(wf_id)
+                mid_x = view["geometry"]["x"] + view["geometry"]["width"] / 2
+                mid_y = view["geometry"]["y"] + view["geometry"]["height"] / 2
+                output_width = ipc_output["geometry"]["width"]
+                output_height = ipc_output["geometry"]["height"]
+                return 0 <= mid_x < output_width and 0 <= mid_y < output_height and self.my_output in window.outputs
+
+        for button in self.group_buttons.values():
+            self.remove(button)
+        self.toplevel_buttons = {}
+        self.toplevel_buttons_by_wf_id = {}
+        self.group_buttons = {}
+
+        for group in delegate.window_groups:
+            if any(is_in_workspace(window) for window in group.windows):
+                button = WindowGroupButton(group, self, is_in_workspace, self.my_output)
+                button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
+                button.on_reorder(group)
+                self.append(button)
+                self.group_buttons[group] = button
+
+    def get_wf_output_by_name(self, name):
+        if not self.wf_socket:
+            return None
+        for output in self.wf_socket.list_outputs():
+            if output["name"] == name:
+                return output
+        return None
+
+    def on_wf_event(self, source, condition):
+        delegate = ensure_delegate(self.get_root().get_application())
+        if condition & GLib.IO_IN:
+            try:
+                message = self.wf_socket.read_next_event()
+                event = message.get("event")
+                match event:
+                    case "view-workspace-changed":
+                        view = message.get("view", {})
+                        if view["output-name"] == self.get_root().monitor_name:
+                            self.regenerate_buttons(delegate)
+                    case "wset-workspace-changed":
+                        output_name = self.get_root().monitor_name
+                        if message["wset-data"]["output-name"] == output_name:
+                            # It has changed on this monitor; refresh the window list
+                            self.regenerate_buttons(delegate)
+
+            except Exception as e:
+                self.print_log("Error reading Wayfire event:", e)
+        return True
+
+    def drop_button(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
+        button: WindowButton = self.get_root().get_application().drags.pop(value)
+        if button.get_parent() is not self:
+            # Prevent dropping a button from another window list
+            return False
+
+        self.remove(button)
+        delegate = ensure_delegate(self.get_root().get_application())
+        delegate.windows_ordered.remove(button.window)
+        # Find the position where to insert the button
+        # Probably we could use the assumption that buttons are homogeneous here for efficiency
+        child = self.get_first_child()
+        while child:
+            if isinstance(child, WindowButton):
+                allocation = child.get_allocation()
+                child_x, child_y = child.translate_coordinates(self, 0, 0)
+                if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
+                    fraction = (x - child_x) / allocation.width
+                else:
+                    fraction = (y - child_y) / allocation.height
+                if fraction < 0.5:
+                    i = delegate.windows_ordered.index(child.window)
+                    delegate.windows_ordered.insert(i, button.window)
+                    break
+            child = child.get_next_sibling()
+        else:
+            # self.append(button)
+            delegate.windows_ordered.append(button.window)
+        delegate.emit("reordering")
+
+        return True
+
+    def get_wl_resources(self, widget):
+        # if self.wf_socket is not None:
+        #     self.filter_to_wf_workspace()
+
+        if self.wl_shm:
+            return
+
+        self.my_output = None
+
+        self.output = None
+        self.wl_shm = self.get_root().get_application().wl_shm
+
+    def wl_output_enter(self, output, name):
+        if not self.my_output and name == self.get_root().monitor_name:
+            self.wl_surface = None
+            if self.get_root().get_native().get_surface():
+                wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                        ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                                self.get_root().get_native().get_surface().__gpointer__, None)))
+                self.wl_surface = WlSurface()
+                self.wl_surface._ptr = wl_surface_ptr
+            self.my_output = output
+
+    def make_context_menu(self):
+        menu = Gio.Menu()
+        menu.append(_("Window list _options"), "applet.options")
+        context_menu = Gtk.PopoverMenu.new_from_model(menu)
+        context_menu.set_has_arrow(False)
+        context_menu.set_parent(self)
+        context_menu.set_halign(Gtk.Align.START)
+        context_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
+        return context_menu
+
+    def show_context_menu(self, gesture, n_presses, x, y):
+        rect = Gdk.Rectangle()
+        rect.x = int(x)
+        rect.y = int(y)
+        rect.width = 1
+        rect.height = 1
+
+        self.context_menu.set_pointing_to(rect)
+        self.context_menu.popup()
+
+    def show_options(self, _0=None, _1=None):
+        if self.options_window is None:
+            self.options_window = WindowListOptions()
+            self.options_window.button_width_adjustment.set_value(self.window_button_options.max_width)
+            self.options_window.button_width_adjustment.connect("value-changed", self.update_button_options)
+            self.options_window.workspace_filter_checkbutton.set_active(self.show_only_this_wf_workspace)
+            self.options_window.workspace_filter_checkbutton.connect("toggled", self.update_workspace_filter)
+
+            def reset_window(*args):
+                self.options_window = None
+
+            self.options_window.connect("close-request", reset_window)
+        self.options_window.present()
+
+    def remove_workspace_filtering(self):
+        for button in self.toplevel_buttons.values():
+            if button.get_parent() is None:
+                self.append(button)
+
+    def update_workspace_filter(self, checkbutton):
+        self.show_only_this_wf_workspace = checkbutton.get_active()
+        # if checkbutton.get_active():
+        #     self.filter_to_wf_workspace()
+        # else:
+        #     self.remove_workspace_filtering()
+        self.regenerate_buttons(ensure_delegate(self.get_root().get_application()))
+
+    def update_button_options(self, adjustment):
+        self.window_button_options.max_width = adjustment.get_value()
+        child: Gtk.Widget = self.get_first_child()
+        while child:
+            child.queue_allocate()
+            child.queue_resize()
+            child.queue_draw()
+            child = child.get_next_sibling()
+
+        self.emit("config-changed")
+
+    def get_config(self):
+        return {
+            "max_button_width": self.window_button_options.max_width,
+            "show_only_this_wf_workspace": self.show_only_this_wf_workspace,
+            "show_only_this_output": self.show_only_this_output,
+            "max_list_height": self.window_button_options.max_list_height,
         }
 
     def make_draggable(self):
