@@ -181,9 +181,9 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
         #     return 0, 0, 0, 0
 
         if orientation == Gtk.Orientation.HORIZONTAL:
-            min_width, nat_width, min_height, nat_height = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
+            min_width, nat_width, min_baseline, nat_baseline = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
             width = self.options.max_width
-            return min_width, width, min_height, nat_height
+            return width, width, min_baseline, nat_baseline
         else:
             min_height, nat_height, min_baseline, nat_baseline = child.measure(Gtk.Orientation.VERTICAL, for_size)
             return min_height, nat_height, min_baseline, nat_baseline
@@ -301,8 +301,9 @@ class WindowGroup(GObject.Object):
     @GObject.Signal(arg_types=(object,))
     def select(self, window):
         print("selected")
-        if self.selected is not None and self.selected is not window:
-            self.selected.window_state = self.selected.window_state.minimising()
+        if self.selected is not window:
+            if self.selected is not None:
+                self.selected.window_state = self.selected.window_state.minimising()
             self.selected = window
             self.selected.window_state = self.selected.window_state.activating()
 
@@ -340,8 +341,9 @@ class WindowListForeignToplevelDelegate(GObject.Object):
             new_group = WindowGroup()
             self.windows_by_handle[handle].group = new_group
             new_group.append(self.windows_by_handle[handle])
-            self.window_groups.append(new_group)
             new_group.emit("select", self.windows_by_handle[handle])
+            print(new_group.selected, "selected")
+            self.window_groups.append(new_group)
 
     def change_ipc_id(self, window, *args):
         self.windows_by_ipc_id[window.wf_ipc_id] = window
@@ -603,11 +605,25 @@ class MemberPopover(Gtk.Popover):
 class WindowGroupButton(Gtk.ToggleButton):
     def __init__(self, window_group: WindowGroup, window_list, is_in_workspace, my_output, **kwargs):
         super().__init__(**kwargs, has_frame=False)
+
+        self.window_state_connection = None
+        self.app_id_connection = None
+        self.title_tooltip_binding = None
+        self.title_label_binding = None
+        self.window = None
+        self.previously_minimised = False
+
+        self.label = Gtk.Label(ellipsize=Pango.EllipsizeMode.END)
+        self.icon = Gtk.Image.new_from_icon_name("application-x-executable")
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        box.append(self.icon)
+        box.append(self.label)
+        self.set_child(box)
+
         self.window_group: WindowGroup = window_group
         self.window_list = window_list
         self.is_in_workspace = is_in_workspace
         self.my_output = my_output
-        self.set_child(Gtk.Label.new("TEST"))
 
         self.list_popover = MemberPopover(
             has_arrow=False
@@ -631,6 +647,9 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.list_popover.set_child(self.scroller)
 
         self.window_group.connect("reordering", self.on_reorder)
+        self.window_group.connect("select", self.on_select)
+
+        self.on_select(self.window_group, self.window_group.selected)
 
     def do_clicked(self):
         if self.list_popover.get_visible():
@@ -662,6 +681,96 @@ class WindowGroupButton(Gtk.ToggleButton):
             return
         for window in self.window_group.windows:
             window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
+
+    def provide_drag_data(self, source: Gtk.DragSource, x: float, y: float):
+        app = self.window_list.application
+        app.drags[id(self)] = self
+        value = GObject.Value()
+        value.init(GObject.TYPE_UINT64)
+        value.set_uint64(id(self))
+        return Gdk.ContentProvider.new_for_value(value)
+
+    def drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag):
+        paintable = Gtk.WidgetPaintable.new(self).get_current_image()
+        source.set_icon(paintable, 0, 0)
+        self.hide()
+
+    def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):
+        self.show()
+        return False
+
+    def set_icon_from_app_id(self, app_id):
+        app_ids = app_id.split()
+
+        # If on Wayfire, find the IPC ID
+        for app_id in app_ids:
+            if app_id.startswith("wf-ipc-"):
+                self.wf_ipc_id = int(app_id.removeprefix("wf-ipc-"))
+                break
+
+        # Try getting an icon from the correct theme
+        icon_theme = Gtk.IconTheme.get_for_display(self.get_display())
+
+        for app_id in app_ids:
+            if icon_theme.has_icon(app_id):
+                self.icon.set_from_icon_name(app_id)
+                return
+
+        # If that doesn't work, try getting one from .desktop files
+        for app_id in app_ids:
+            try:
+                desktop_file = GioUnix.DesktopAppInfo.new(app_id + ".desktop")
+                if desktop_file:
+                    self.icon.set_from_gicon(desktop_file.get_icon())
+                    return
+            except TypeError:
+                # Due to a bug, the constructor may sometimes return C NULL
+                pass
+
+    def on_select(self, group, window):
+        if window is None or window == self.window:
+            return False
+
+        if self.title_label_binding is not None:
+            self.title_label_binding.unbind()
+        if self.title_tooltip_binding is not None:
+            self.title_tooltip_binding.unbind()
+        if self.app_id_connection is not None:
+            self.app_id_connection.unbind()
+        if self.window_state_connection is not None:
+            self.window_state_connection.unbind()
+        self.window = window
+
+        self.title_label_binding = self.window.bind_property(
+                "title",
+                self.label,
+                "label",
+                GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
+        )
+        self.title_tooltip_binding = self.window.bind_property(
+                "title",
+                self,
+                "tooltip-text",
+                GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
+        )
+        self.on_new_app_id()
+        self.on_new_state()
+        self.app_id_connection = self.window.connect("notify::app-id", self.on_new_app_id)
+        self.window_state_connection = self.window.connect("notify::window-state", self.on_new_state)
+
+    def on_new_app_id(self, *args):
+        self.set_icon_from_app_id(self.window.app_id)
+
+    def sync_with_window_state(self, window_state: WindowState):
+        if window_state.minimised != self.previously_minimised:
+            if window_state.minimised:
+                self.add_css_class("panorama-panel-window-list-minimised")
+            else:
+                self.remove_css_class("panorama-panel-window-list-minimised")
+            self.previously_minimised = window_state.minimised
+
+    def on_new_state(self, *args):
+        self.sync_with_window_state(self.window.window_state)
 
 
 class WFWindowList(panorama_panel.Applet):
