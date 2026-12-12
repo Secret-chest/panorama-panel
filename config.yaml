@@ -90,9 +90,9 @@ panels:
   can_capture_keyboard: false
   applets:
     left:
-    - GroupingWFWindowList:
-        max_button_width: 256.0
-        show_only_this_wf_workspace: true
-        show_only_this_output: true
+      - GroupingWFWindowList:
+          max_button_width: 256.0
+          show_only_this_wf_workspace: true
+          show_only_this_output: true
     centre: []
     right: []

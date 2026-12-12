@@ -284,7 +284,6 @@ class WindowModel(GObject.Object):
         self.emit("closed")
 
     def set_rectangle(self, surface, x, y, w, h):
-        print(self, surface, x, y, w, h)
         return
         self._handle.set_rectangle(surface, x, y, w, h)
 
@@ -300,7 +299,6 @@ class WindowGroup(GObject.Object):
 
     @GObject.Signal(arg_types=(object,))
     def select(self, window):
-        print("selected")
         previously_minimised = self.selected.window_state.minimised if self.selected is not None else True
         if self.selected is not window:
             if self.selected is not None:
@@ -352,7 +350,6 @@ class WindowListForeignToplevelDelegate(GObject.Object):
             self.windows_by_handle[handle].group = new_group
             new_group.append(self.windows_by_handle[handle])
             new_group.emit("select", self.windows_by_handle[handle])
-            print(new_group.selected, "selected")
             self.window_groups.append(new_group)
 
     def change_ipc_id(self, window, *args):
@@ -472,7 +469,7 @@ class WindowButton(Gtk.ToggleButton):
         self.set_hexpand(True)
         self.set_vexpand(True)
 
-        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE, propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         self.drag_source.connect("prepare", self.provide_drag_data)
         self.drag_source.connect("drag-begin", self.drag_begin)
         self.drag_source.connect("drag-cancel", self.drag_cancel)
@@ -552,6 +549,7 @@ class WindowButton(Gtk.ToggleButton):
         self.hide()
 
     def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):
+        self.window_list.application.drags.pop(id(self), None)
         self.show()
         return False
 
@@ -637,7 +635,8 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.my_output = my_output
 
         self.list_popover = MemberPopover(
-            has_arrow=False
+                has_arrow=False,
+                autohide=False
         )
         self.list_popover.set_parent(self)
 
@@ -662,7 +661,7 @@ class WindowGroupButton(Gtk.ToggleButton):
 
         self.on_select(self.window_group, self.window_group.selected)
 
-        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE, propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         self.drag_source.connect("prepare", self.provide_drag_data)
         self.drag_source.connect("drag-begin", self.drag_begin)
         self.drag_source.connect("drag-cancel", self.drag_cancel)
@@ -722,6 +721,7 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.hide()
 
     def drag_cancel(self, source: Gtk.DragSource, drag: Gdk.Drag, reason: Gdk.DragCancelReason):
+        self.window_list.application.drags.pop(id(self), None)
         self.show()
         return False
 
@@ -1268,12 +1268,10 @@ class GroupingWFWindowList(panorama_panel.Applet):
         return True
 
     def drop_button(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        button: WindowGroupButton = self.application.drags.pop(value)
-        if button.get_parent() is not self:
+        button: WindowGroupButton | WindowButton = self.application.drags.pop(value)
+        if button.window_list is not self:
             # Prevent dropping a button from another window list
             return False
-
-        self.remove(button)
         delegate = ensure_delegate(self.application)
         # Find the position where to insert the button
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
@@ -1287,26 +1285,57 @@ class GroupingWFWindowList(panorama_panel.Applet):
                 else:
                     fraction = (y - child_y) / allocation.height
                 if fraction <= 0.25:
-                    delegate.windows_ordered.remove(button.window)
-                    i = delegate.window_groups.index(child.window_group)
-                    delegate.window_groups.insert(i, button.window_group)
+                    if isinstance(button, WindowGroupButton):
+                        delegate.window_groups.remove(button.window_group)
+                        i = delegate.window_groups.index(child.window_group)
+                        delegate.window_groups.insert(i, button.window_group)
+                    elif isinstance(button, WindowButton):
+                        new_group = WindowGroup()
+                        window = button.window
+                        window.group.remove(window)
+                        new_group.append(window)
+                        window.group = new_group
+                        new_group.emit("select", window)
+                        i = delegate.window_groups.index(child.window_group)
+                        delegate.window_groups.insert(i, new_group)
+                    delegate.emit("reordering_groups")
                     break
                 elif fraction < 0.75:
-                    for window in button.window_group.windows:
-                        child.window_group.append(window)
+                    if isinstance(button, WindowGroupButton):
+                        for window in button.window_group.windows:
+                            window.group = child.window_group
+                            child.window_group.append(window)
+                        button.window_group.windows = []
+                        delegate.window_groups.remove(button.window_group)
+                        child.window_group.emit("reordering")
+                        delegate.emit("reordering_groups")
+                    elif isinstance(button, WindowButton):
+                        window = button.window
+                        window.group.remove(window)
+                        if not window.group.windows:
+                            delegate.window_groups.remove(window.group)
                         window.group = child.window_group
-                    button.window_group.windows = []
-                    delegate.window_groups.remove(button.window_group)
-                    child.window_group.emit("reordering")
-                    delegate.emit("reordering_groups")
+                        child.window_group.append(window)
+                        delegate.emit("reordering_groups")
                     break
 
             child = child.get_next_sibling()
         else:
             # self.append(button)
-            delegate.windows_ordered.remove(button.window)
-            delegate.windows_ordered.append(button.window)
-        delegate.emit("reordering")
+            if isinstance(button, WindowGroupButton):
+                delegate.window_groups.remove(button.window_group)
+                delegate.window_groups.append(button.window_group)
+            elif isinstance(button, WindowButton):
+                new_group = WindowGroup()
+                window = button.window
+                window.group.remove(window)
+                if not window.group.windows:
+                    delegate.window_groups.remove(window.group)
+                window.group = new_group
+                new_group.append(window)
+                new_group.emit("select", window)
+                delegate.window_groups.append(new_group)
+            delegate.emit("reordering_groups")
 
         return True
 
