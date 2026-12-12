@@ -311,12 +311,20 @@ class WindowGroup(GObject.Object):
 
     def append(self, window: WindowModel):
         self.windows.append(window)
+        # TODO a better algorithm for this.
+        if len(self.windows) != 1:
+            window.window_state = window.window_state.minimising()
+        else:
+            self.emit("select", window)
         self.emit("reordering")
 
     def remove(self, window: WindowModel):
+        i = self.windows.index(window)
+        if i == len(self.windows) - 1:
+            i = -1
         self.windows.remove(window)
         if self.selected is window:
-            self.selected = None
+            self.selected = None if not self.windows else self.windows[i]
         self.emit("reordering")
 
 
@@ -389,7 +397,8 @@ class WindowListForeignToplevelDelegate(GObject.Object):
         window._window_state = WindowState.from_state_array(state)
         window.notify("window_state")
         self.emit("state", window, state)
-        window.group.emit("select", window)
+        if window.window_state.focused:
+            window.group.emit("select", window)
 
     @GObject.Signal(arg_types=(object, str))
     def app_id(self, window, app_id):
