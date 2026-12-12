@@ -639,6 +639,7 @@ class WindowGroupButton(Gtk.ToggleButton):
                 autohide=False
         )
         self.list_popover.set_parent(self)
+        panorama_panel.track_popover(self.list_popover)
 
         self.member_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 

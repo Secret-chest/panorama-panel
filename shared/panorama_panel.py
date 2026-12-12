@@ -114,7 +114,7 @@ class Applet(Gtk.Box):
 
 def track_popover(popover: Gtk.Popover):
     popover.connect("show", lambda *args: _popover_shown(popover))
-    popover.connect("closed", lambda *args: _popover_hidden(popover))
+    popover.connect("hide", lambda *args: _popover_hidden(popover))
 
 
 def _popover_shown(popover: Gtk.Popover):
