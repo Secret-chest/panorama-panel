@@ -228,7 +228,7 @@ class WindowModel(GObject.Object):
             self._handle.set_maximized()
         else:
             self._handle.unset_maximized()
-        if self._window_state.focused:
+        if self._window_state.focused and self.seat_box.value is not None:
             self._handle.activate(self.seat_box.value)
 
     @GObject.Property(type=object)
@@ -301,11 +301,13 @@ class WindowGroup(GObject.Object):
     @GObject.Signal(arg_types=(object,))
     def select(self, window):
         print("selected")
+        previously_minimised = self.selected.window_state.minimised if self.selected is not None else True
         if self.selected is not window:
             if self.selected is not None:
                 self.selected.window_state = self.selected.window_state.minimising()
             self.selected = window
-            self.selected.window_state = self.selected.window_state.activating()
+            if not previously_minimised:
+                self.selected.window_state = self.selected.window_state.activating()
 
     def append(self, window: WindowModel):
         self.windows.append(window)
@@ -651,6 +653,13 @@ class WindowGroupButton(Gtk.ToggleButton):
 
         self.on_select(self.window_group, self.window_group.selected)
 
+        self.drag_source = Gtk.DragSource(actions=Gdk.DragAction.MOVE, propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        self.drag_source.connect("prepare", self.provide_drag_data)
+        self.drag_source.connect("drag-begin", self.drag_begin)
+        self.drag_source.connect("drag-cancel", self.drag_cancel)
+        self.add_controller(self.drag_source)
+        self.on_reorder(self.window_group)
+
     def do_clicked(self):
         if self.list_popover.get_visible():
             self.list_popover.popdown()
@@ -674,7 +683,15 @@ class WindowGroupButton(Gtk.ToggleButton):
         return False
 
     def on_reorder(self, group):
-        print("reordering!")
+        child = self.member_list.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
+            if isinstance(child, WindowButton):
+                self.member_list.remove(child)
+            child = next_child
+        for window in group.windows:
+            window_button = WindowButton(window, self.window_list)
+            self.member_list.append(window_button)
 
     def set_rectangle(self):
         if not self.is_visible():
@@ -736,9 +753,9 @@ class WindowGroupButton(Gtk.ToggleButton):
         if self.title_tooltip_binding is not None:
             self.title_tooltip_binding.unbind()
         if self.app_id_connection is not None:
-            self.app_id_connection.unbind()
+            self.window.disconnect(self.app_id_connection)
         if self.window_state_connection is not None:
-            self.window_state_connection.unbind()
+            self.window.disconnect(self.window_state_connection)
         self.window = window
 
         self.title_label_binding = self.window.bind_property(
@@ -1242,32 +1259,43 @@ class GroupingWFWindowList(panorama_panel.Applet):
         return True
 
     def drop_button(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
-        button: WindowButton = self.application.drags.pop(value)
+        button: WindowGroupButton = self.application.drags.pop(value)
         if button.get_parent() is not self:
             # Prevent dropping a button from another window list
             return False
 
         self.remove(button)
         delegate = ensure_delegate(self.application)
-        delegate.windows_ordered.remove(button.window)
         # Find the position where to insert the button
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
         child = self.get_first_child()
         while child:
-            if isinstance(child, WindowButton):
+            if isinstance(child, WindowGroupButton):
                 allocation = child.get_allocation()
                 child_x, child_y = child.translate_coordinates(self, 0, 0)
                 if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
                     fraction = (x - child_x) / allocation.width
                 else:
                     fraction = (y - child_y) / allocation.height
-                if fraction < 0.5:
-                    i = delegate.windows_ordered.index(child.window)
-                    delegate.windows_ordered.insert(i, button.window)
+                if fraction <= 0.25:
+                    delegate.windows_ordered.remove(button.window)
+                    i = delegate.window_groups.index(child.window_group)
+                    delegate.window_groups.insert(i, button.window_group)
                     break
+                elif fraction < 0.75:
+                    for window in button.window_group.windows:
+                        child.window_group.append(window)
+                        window.group = child.window_group
+                    button.window_group.windows = []
+                    delegate.window_groups.remove(button.window_group)
+                    child.window_group.emit("reordering")
+                    delegate.emit("reordering_groups")
+                    break
+
             child = child.get_next_sibling()
         else:
             # self.append(button)
+            delegate.windows_ordered.remove(button.window)
             delegate.windows_ordered.append(button.window)
         delegate.emit("reordering")
 
