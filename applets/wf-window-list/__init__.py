@@ -672,11 +672,18 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.on_reorder(self.window_group)
 
     def do_clicked(self):
-        if self.list_popover.get_visible():
-            self.list_popover.popdown()
+        self.set_rectangle()
+        if len(self.window_group.windows) == 1:
+            if self.window.window_state.minimised or not self.window.window_state.focused:
+                self.window.window_state = self.window.window_state.activating()
+            else:
+                self.window.window_state = self.window.window_state.minimising()
         else:
-            self.member_list.set_size_request(self.window_list.window_button_options.max_width, -1)
-            self.list_popover.popup()
+            if self.list_popover.get_visible():
+                self.list_popover.popdown()
+            else:
+                self.member_list.set_size_request(self.window_list.window_button_options.max_width, -1)
+                self.list_popover.popup()
     
     def do_size_allocate(self, width, height, baseline):
         Gtk.ToggleButton.do_size_allocate(self, width, height, baseline)
