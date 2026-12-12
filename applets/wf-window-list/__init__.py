@@ -409,6 +409,8 @@ class WindowListForeignToplevelDelegate(GObject.Object):
     @GObject.Signal(arg_types=(object,))
     def closed(self, window):
         window.group.remove(window)
+        if not window.group.windows:
+            self.window_groups.remove(window.group)
         self.emit("reordering")
         self.emit("reordering_groups")
 
