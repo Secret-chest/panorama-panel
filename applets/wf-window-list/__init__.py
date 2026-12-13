@@ -444,6 +444,7 @@ class WindowButton(Gtk.ToggleButton):
         self.popover_open = False
         self.set_has_frame(False)
         self.label = Gtk.Label()
+        self.label.add_css_class("panorama-panel-window-list-label")
         self.icon = Gtk.Image.new_from_icon_name("application-x-executable")
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         box.append(self.icon)
@@ -624,11 +625,15 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.window = None
         self.previously_minimised = False
 
-        self.label = Gtk.Label(ellipsize=Pango.EllipsizeMode.END)
+        self.label = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, hexpand=True, xalign=0, halign=Gtk.Align.START)
+        self.label.add_css_class("panorama-panel-window-list-label")
         self.icon = Gtk.Image.new_from_icon_name("application-x-executable")
+        self.size_badge = Gtk.Label()
+        self.size_badge.add_css_class("panorama-panel-window-list-group-size")
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         box.append(self.icon)
         box.append(self.label)
+        box.append(self.size_badge)
         self.set_child(box)
 
         self.window_group: WindowGroup = window_group
@@ -710,6 +715,12 @@ class WindowGroupButton(Gtk.ToggleButton):
         for window in group.windows:
             window_button = WindowButton(window, self.window_list)
             self.member_list.append(window_button)
+
+        if len(self.window_group.windows) > 1:
+            self.size_badge.set_label(locale.format_string("%d", len(self.window_group.windows)))
+            self.size_badge.set_visible(True)
+        else:
+            self.size_badge.set_visible(False)
 
     def set_rectangle(self):
         if not self.is_visible():
@@ -1128,6 +1139,14 @@ class GroupingWFWindowList(panorama_panel.Applet):
     description = _("Window list with user-managed exclusive groups (for Wayfire and other wlroots compositors)")
     icon = Gio.ThemedIcon.new("preferences-system-windows")
 
+    custom_css = """
+    .panorama-panel-window-list-group-size {
+        font-weight: 700;
+        font-size: 1.125em;
+        font-style: normal;
+    }
+    """
+
     def __init__(self, application, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
         super().__init__(orientation=orientation, config=config, application=application, **kwargs)
         self.application = application
@@ -1184,6 +1203,14 @@ class GroupingWFWindowList(panorama_panel.Applet):
     @classmethod
     def startup_hook(cls, app):
         ensure_delegate(app)
+
+        css_provider = Gtk.CssProvider()
+        css_provider.load_from_data(cls.custom_css)
+        Gtk.StyleContext.add_provider_for_display(
+                Gdk.Display.get_default(),
+                css_provider,
+                100
+        )
 
     def placed(self):
         # Make a Wayfire socket for workspace handling
