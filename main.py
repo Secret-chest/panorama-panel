@@ -265,6 +265,7 @@ class Panel(Gtk.Window):
         Gtk4LayerShell.set_layer(self, Gtk4LayerShell.Layer.TOP)
         if self.can_capture_keyboard:
             Gtk4LayerShell.set_keyboard_mode(self, Gtk4LayerShell.KeyboardMode.ON_DEMAND)
+            self.add_css_class("panorama-panel-with-keyboard")
         else:
             Gtk4LayerShell.set_keyboard_mode(self, Gtk4LayerShell.KeyboardMode.NONE)
         self.set_position(self.position)
@@ -545,6 +546,7 @@ class PanoramaPanel(Gtk.Application):
         self.foreign_toplevel_manager_id = None
         self.foreign_toplevel_version = None
         self.foreign_toplevel_delegates = []
+        self.toplevel_handles = set()
 
         self.add_main_option(
             "trigger",
@@ -571,6 +573,7 @@ class PanoramaPanel(Gtk.Application):
         handle.dispatcher["output_leave"] = self.on_output_leave
         handle.dispatcher["state"] = self.on_state_changed
         handle.dispatcher["closed"] = self.on_closed
+        self.toplevel_handles.add(handle)
 
     def on_output_enter(self, handle, output):
         for handler in self.foreign_toplevel_delegates:
@@ -608,6 +611,7 @@ class PanoramaPanel(Gtk.Application):
         for panel in self.panels:
             panel.foreign_toplevel_closed(handle)
         handle.destroy()
+        self.toplevel_handles.discard(handle)
 
     def receive_output_name(self, output: WlOutput, name: str):
         output.name = name

@@ -183,7 +183,7 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
         if orientation == Gtk.Orientation.HORIZONTAL:
             min_width, nat_width, min_baseline, nat_baseline = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
             width = self.options.max_width
-            return width, width, min_baseline, nat_baseline
+            return min_width, width, min_baseline, nat_baseline
         else:
             min_height, nat_height, min_baseline, nat_baseline = child.measure(Gtk.Orientation.VERTICAL, for_size)
             return min_height, nat_height, min_baseline, nat_baseline
@@ -645,6 +645,7 @@ class WindowGroupButton(Gtk.ToggleButton):
                 has_arrow=False,
                 autohide=False
         )
+        self.list_popover.add_css_class("panorama-panel-window-list-group-list")
         self.list_popover.set_parent(self)
         panorama_panel.track_popover(self.list_popover)
 
