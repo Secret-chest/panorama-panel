@@ -816,6 +816,7 @@ class WindowGroupButton(Gtk.ToggleButton):
             else:
                 self.remove_css_class("panorama-panel-window-list-minimised")
             self.previously_minimised = window_state.minimised
+        self.set_active(window_state.focused)
 
     def on_new_state(self, *args):
         self.sync_with_window_state(self.window.window_state)
