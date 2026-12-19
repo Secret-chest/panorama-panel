@@ -212,10 +212,7 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
             if child.should_layout() and not GObject.type_is_a(child, Gtk.Native):
                 child.allocate(alloc.width, alloc.height, baseline)
             child = child.get_next_sibling()
-        if alloc.width > 0 and alloc.height > 0 and self.button.window_list.wl_surface:
-            x, y = widget.translate_coordinates(self.button.get_root(), 0, 0)
-            x = int(x)
-            y = int(y)
+        if alloc.width > 0 and alloc.height > 0 and self.button.window_list.wl_surface and not isinstance(self.button.window_list, GroupingWFWindowList):
             self.button.set_rectangle()
 
 
@@ -296,7 +293,6 @@ class WindowModel(GObject.Object):
         self.emit("closed")
 
     def set_rectangle(self, surface, x, y, w, h):
-        return
         self._handle.set_rectangle(surface, x, y, w, h)
 
 
@@ -596,7 +592,8 @@ class WindowButton(Gtk.ToggleButton):
         self.sync_with_window_state(self.window.window_state)
 
     def do_clicked(self):
-        self.set_rectangle()
+        if not isinstance(self.window_list, GroupingWFWindowList):
+            self.set_rectangle()
         if self.window.window_state.minimised or not self.window.window_state.focused:
             self.activate_window()
         else:
@@ -1345,6 +1342,18 @@ class GroupingWFWindowList(panorama_panel.Applet):
                 button.on_reorder(group)
                 self.append(button)
                 self.group_buttons[group] = button
+
+        GLib.idle_add(self.set_all_rectangles)
+
+    def set_all_rectangles(self):
+        child = self.get_first_child()
+        while child is not None and self.wl_surface is not None:
+            if isinstance(child, WindowGroupButton):
+                child.set_rectangle()
+
+            child = child.get_next_sibling()
+
+        return False
 
     def get_wf_output_by_name(self, name):
         if not self.wf_socket:
