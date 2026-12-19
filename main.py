@@ -145,7 +145,8 @@ class AppletArea(Gtk.Box):
             child_x, child_y = child.translate_coordinates(self, 0, 0)
             if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
                 midpoint = child_x + allocation.width / 2
-                if x < midpoint:
+                if ((self.get_default_direction() != Gtk.TextDirection.RTL and x < midpoint)
+                        or (self.get_default_direction() == Gtk.TextDirection.RTL and x > midpoint)):
                     applet.insert_before(self, child)
                     break
             elif self.get_orientation() == Gtk.Orientation.VERTICAL:
