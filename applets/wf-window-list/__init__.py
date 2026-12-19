@@ -502,12 +502,8 @@ class WindowButton(Gtk.ToggleButton):
         self.popover_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
         self.popover_menu.set_has_arrow(False)
         self.popover_menu.set_halign(Gtk.Align.END)
-        self.popover_menu.connect("closed", self.hide_menu)
-
-        self.right_click_controller = Gtk.GestureClick(button=3)
-        self.right_click_controller.connect("pressed", self.show_menu)
-        self.add_controller(self.right_click_controller)
-
+        panorama_panel.track_popover(self.popover_menu)
+        panorama_panel.put_context_menu(self, self.popover_menu)
         self.action_group = Gio.SimpleActionGroup()
         close_action = Gio.SimpleAction.new("close")
         close_action.connect("activate", self.close_associated)
@@ -527,14 +523,6 @@ class WindowButton(Gtk.ToggleButton):
 
         if not self.window_list.live_preview_tooltips:
             return
-
-    def show_menu(self, gesture, n_presses, x, y):
-        self.popover_open = True
-        self.popover_menu.popup()
-
-    def hide_menu(self, popover):
-        self.popover_open = False
-        self.popover_menu.popdown()
 
     def close_associated(self, *args):
         self.window.close()
@@ -912,12 +900,7 @@ class WFWindowList(panorama_panel.Applet):
 
         self.context_menu = self.make_context_menu()
         panorama_panel.track_popover(self.context_menu)
-
-        right_click_controller = Gtk.GestureClick()
-        right_click_controller.set_button(3)
-        right_click_controller.connect("pressed", self.show_context_menu)
-
-        self.add_controller(right_click_controller)
+        panorama_panel.put_context_menu(self, self.context_menu)
 
         action_group = Gio.SimpleActionGroup()
         options_action = Gio.SimpleAction.new("options", None)
@@ -1124,16 +1107,6 @@ class WFWindowList(panorama_panel.Applet):
         context_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
         return context_menu
 
-    def show_context_menu(self, gesture, n_presses, x, y):
-        rect = Gdk.Rectangle()
-        rect.x = int(x)
-        rect.y = int(y)
-        rect.width = 1
-        rect.height = 1
-
-        self.context_menu.set_pointing_to(rect)
-        self.context_menu.popup()
-
     def show_options(self, _0=None, _1=None):
         if self.options_window is None:
             self.options_window = WindowListOptions()
@@ -1232,12 +1205,7 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
         self.context_menu = self.make_context_menu()
         panorama_panel.track_popover(self.context_menu)
-
-        right_click_controller = Gtk.GestureClick()
-        right_click_controller.set_button(3)
-        right_click_controller.connect("pressed", self.show_context_menu)
-
-        self.add_controller(right_click_controller)
+        panorama_panel.put_context_menu(self, self.context_menu)
 
         action_group = Gio.SimpleActionGroup()
         options_action = Gio.SimpleAction.new("options", None)
@@ -1464,16 +1432,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
         context_menu.set_halign(Gtk.Align.START)
         context_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
         return context_menu
-
-    def show_context_menu(self, gesture, n_presses, x, y):
-        rect = Gdk.Rectangle()
-        rect.x = int(x)
-        rect.y = int(y)
-        rect.width = 1
-        rect.height = 1
-
-        self.context_menu.set_pointing_to(rect)
-        self.context_menu.popup()
 
     def show_options(self, _0=None, _1=None):
         if self.options_window is None:

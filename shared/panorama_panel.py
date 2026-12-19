@@ -198,3 +198,38 @@ def add_icons_to_menu(popover: Gtk.PopoverMenu, size: Gtk.IconSize = Gtk.IconSiz
 def force_visible_on_visible_notify(widget, *args):
     if not widget.get_visible():
         widget.set_visible(True)
+
+
+def put_context_menu(widget: Gtk.Widget, popover: Gtk.Popover):
+    popover.set_parent(widget)
+
+    def show_at(x=None, y=None):
+        if x is not None and y is not None:
+            rect = Gdk.Rectangle()
+            rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+            popover.set_pointing_to(rect)
+        else:
+            popover.set_pointing_to(None)
+        popover.popup()
+
+        return True
+
+    def on_click(controller, n_presses, x, y):
+        show_at(x, y)
+
+    def on_long_touch(controller, x, y):
+        show_at(x, y)
+
+    right_click_controller = Gtk.GestureClick(button=3)
+    right_click_controller.connect("pressed", on_click)
+    widget.add_controller(right_click_controller)
+
+    long_press_controller = Gtk.GestureLongPress(touch_only=True)
+    long_press_controller.connect("pressed", on_long_touch)
+    widget.add_controller(long_press_controller)
+
+    shortcuts = Gtk.ShortcutController(scope=Gtk.ShortcutScope.LOCAL)
+    trigger = Gtk.ShortcutTrigger.parse_string("Menu|<Shift>F10")
+    action = Gtk.CallbackAction.new(lambda *args: show_at())
+    shortcuts.add_shortcut(Gtk.Shortcut.new(trigger, action))
+    widget.add_controller(shortcuts)
