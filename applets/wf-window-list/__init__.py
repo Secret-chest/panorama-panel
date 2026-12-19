@@ -22,6 +22,7 @@ import sys
 import mmap
 import locale
 import typing
+from math import trunc
 from pathlib import Path
 from pywayland.utils import AnonymousFile
 from pywayland.protocol.wayland import WlSeat, WlSurface, WlCompositor, WlOutput, WlBuffer, WlShmPool
@@ -138,7 +139,7 @@ class WindowState:
         return dataclasses.replace(self, maximised=(not self.maximised))
 
     def activating(self):
-        return dataclasses.replace(self, focused=True)
+        return dataclasses.replace(self, focused=True, minimised=False)
 
     def deactivating(self):
         return dataclasses.replace(self, focused=False)
@@ -147,10 +148,11 @@ class WindowState:
 from gi.repository import Gtk, Gdk
 
 class WindowButtonOptions(GObject.Object):
-    def __init__(self, max_width: int, max_list_height: int):
+    def __init__(self, max_width: int, max_list_height: int, scroll_threshold: int):
         super().__init__()
         self._max_width = max_width
         self._max_list_height = max_list_height
+        self._scroll_threshold = scroll_threshold
 
     @GObject.Property(type=int)
     def max_width(self):
@@ -167,6 +169,14 @@ class WindowButtonOptions(GObject.Object):
     @max_list_height.setter
     def max_list_height(self, max_list_height):
         self._max_list_height = max_list_height
+
+    @GObject.Property(type=int)
+    def scroll_threshold(self):
+        return self._scroll_threshold
+
+    @scroll_threshold.setter
+    def scroll_threshold(self, scroll_threshold):
+        self._scroll_threshold = scroll_threshold
 
 
 class WindowButtonLayoutManager(Gtk.LayoutManager):
@@ -675,7 +685,42 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.drag_source.connect("drag-begin", self.drag_begin)
         self.drag_source.connect("drag-cancel", self.drag_cancel)
         self.add_controller(self.drag_source)
+
+        self.scroll = Gtk.EventControllerScroll(
+                propagation_phase=Gtk.PropagationPhase.CAPTURE,
+                flags=Gtk.EventControllerScrollFlags.VERTICAL
+        )
+        self.accumulated_scroll = 0
+        self.scroll.connect("scroll", self.on_scroll)
+        self.scroll.connect("scroll-end", self.on_scroll_end)
+        self.add_controller(self.scroll)
+
         self.on_reorder(self.window_group)
+
+    def on_scroll(self, scroll, dx, dy):
+        unit = scroll.get_unit()
+
+        match unit:
+            case Gdk.ScrollUnit.WHEEL:
+                self.accumulated_scroll += dy
+            case Gdk.ScrollUnit.SURFACE:
+                self.accumulated_scroll += dy / self.window_list.window_button_options.scroll_threshold
+
+        i = (
+                (
+                    self.window_group.windows
+                        .index(self.window_group.selected)
+                    + trunc(self.accumulated_scroll)
+                ) % len(self.window_group.windows)
+        )
+
+        self.window_group.windows[i].window_state = \
+            self.window_group.windows[i].window_state.activating()
+
+        self.accumulated_scroll -= trunc(self.accumulated_scroll)
+
+    def on_scroll_end(self, scroll):
+        self.accumulated_scroll = 0
 
     def do_clicked(self):
         self.set_rectangle()
@@ -801,6 +846,7 @@ class WindowGroupButton(Gtk.ToggleButton):
                 "tooltip-text",
                 GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
         )
+
         self.on_new_app_id()
         self.on_new_state()
         self.app_id_connection = self.window.connect("notify::app-id", self.on_new_app_id)
@@ -835,7 +881,7 @@ class WFWindowList(panorama_panel.Applet):
 
         self.set_homogeneous(True)
         self.add_css_class("panorama-panel-window-list")
-        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256), config.get("max_list_height", 576))
+        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256), config.get("max_list_height", 576), 1)
         self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
         self.show_only_this_output = config.get("show_only_this_output", True)
         self.icon_size = config.get("icon_size", 24)
@@ -1157,7 +1203,7 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
         self.set_homogeneous(True)
         self.add_css_class("panorama-panel-window-list")
-        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256), config.get("max_list_height", 576))
+        self.window_button_options = WindowButtonOptions(config.get("max_button_width", 256), config.get("max_list_height", 576), config.get("scroll_threshold", 24))
         self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
         self.show_only_this_output = config.get("show_only_this_output", True)
         self.icon_size = config.get("icon_size", 24)
@@ -1465,6 +1511,7 @@ class GroupingWFWindowList(panorama_panel.Applet):
             "show_only_this_wf_workspace": self.show_only_this_wf_workspace,
             "show_only_this_output": self.show_only_this_output,
             "max_list_height": self.window_button_options.max_list_height,
+            "scroll_threshold": self.window_button_options.scroll_threshold,
         }
 
     def make_draggable(self):
