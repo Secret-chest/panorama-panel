@@ -1,7 +1,7 @@
 import gi
 gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk, Gdk, Gio, GObject, GLib
+from gi.repository import Gtk, Gdk, Gio, GObject, GLib, Gtk4LayerShell
 
 
 class Applet(Gtk.Box):
@@ -122,13 +122,25 @@ def _popover_shown(popover: Gtk.Popover):
     if popover.get_root().autohide:
         GLib.timeout_add(popover.get_root().hide_time // (popover.get_root().size - 1),
                          popover.get_root().slide_in)
-
+    if (Gtk4LayerShell.is_layer_window(popover.get_root())
+            and not popover.get_root().can_capture_keyboard):
+        Gtk4LayerShell.set_keyboard_mode(
+                popover.get_root(),
+                Gtk4LayerShell.KeyboardMode.ON_DEMAND
+        )
 
 def _popover_hidden(popover: Gtk.Popover):
     popover.get_root().open_popovers.remove(id(popover))
-    if popover.get_root().autohide and not popover.get_root().open_popovers:
-        GLib.timeout_add(popover.get_root().hide_time // (popover.get_root().size - 1),
-                         popover.get_root().slide_out)
+    if not popover.get_root().open_popovers:
+        if popover.get_root().autohide:
+            GLib.timeout_add(popover.get_root().hide_time // (popover.get_root().size - 1),
+                             popover.get_root().slide_out)
+        if (Gtk4LayerShell.is_layer_window(popover.get_root())
+                and not popover.get_root().can_capture_keyboard):
+            Gtk4LayerShell.set_keyboard_mode(
+                    popover.get_root(),
+                    Gtk4LayerShell.KeyboardMode.NONE
+            )
 
 
 def get_panel_position(applet: Applet) -> Gtk.PositionType:
