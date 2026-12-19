@@ -695,7 +695,15 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.scroll.connect("scroll-end", self.on_scroll_end)
         self.add_controller(self.scroll)
 
+        self.middle_click_controller = Gtk.GestureClick(button=2)
+        self.middle_click_controller.connect("released", self.close_associated)
+        self.add_controller(self.middle_click_controller)
+
         self.on_reorder(self.window_group)
+
+    def close_associated(self, controller, n_presses, x, y):
+        if len(self.window_group.windows) == 1:
+            self.window_group.selected.close()
 
     def on_scroll(self, scroll, dx, dy):
         unit = scroll.get_unit()
