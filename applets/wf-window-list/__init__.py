@@ -130,7 +130,9 @@ class WindowState:
         return instance
 
     def toggling_minimised(self):
-        return dataclasses.replace(self, minimised=(not self.minimised))
+        if not self.minimised:
+            return dataclasses.replace(self, minimised=True, focused=False)
+        return dataclasses.replace(self, minimised=False)
 
     def minimising(self):
         return dataclasses.replace(self, minimised=True, focused=False)
@@ -686,6 +688,54 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.middle_click_controller = Gtk.GestureClick(button=2)
         self.middle_click_controller.connect("released", self.close_associated)
         self.add_controller(self.middle_click_controller)
+
+        self.menu = Gio.Menu()
+        self.menu.append(_("_Minimise"), "groupbutton.minimise")
+        self.menu.append(_("Ma_ximise"), "groupbutton.maximise")
+        self.menu.append(_("_Close current"), "groupbutton.close")
+        self.menu.append(_("_Close all"), "groupbutton.close-all")
+        self.menu.append(_("Window list _options"), "applet.options")
+        self.popover_menu = Gtk.PopoverMenu.new_from_model(self.menu)
+        self.popover_menu.set_parent(self)
+        self.popover_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
+        self.popover_menu.set_has_arrow(False)
+        self.popover_menu.set_halign(Gtk.Align.END)
+        panorama_panel.track_popover(self.popover_menu)
+        panorama_panel.put_context_menu(self, self.popover_menu)
+
+        self.action_group = Gio.SimpleActionGroup()
+        close_action = Gio.SimpleAction.new("close")
+        close_action.connect("activate",
+                lambda *args: self.window_group.selected.close())
+        self.action_group.insert(close_action)
+        close_all_action = Gio.SimpleAction.new("close-all")
+        close_all_action.connect("activate",
+                lambda *args: [window.close()
+                               for window in self.window_group.windows])
+        self.action_group.insert(close_all_action)
+        minimise_action = Gio.SimpleAction.new("minimise")
+        minimise_action.connect("activate",
+                lambda *args: setattr(
+                        self.window_group.selected,
+                        "window_state",
+                        self.window_group.selected.window_state
+                            .toggling_minimised()
+                )
+        )
+        self.action_group.insert(minimise_action)
+        maximise_action = Gio.SimpleAction.new("maximise")
+        maximise_action.connect("activate",
+                lambda *args: setattr(
+                        self.window_group.selected,
+                        "window_state",
+                        self.window_group.selected.window_state
+                            .toggling_maximised()
+                )
+        )
+        self.action_group.insert(maximise_action)
+        self.insert_action_group("groupbutton", self.action_group)
+
+        self.insert_action_group("button", self.action_group)
 
         self.on_reorder(self.window_group)
 

@@ -201,7 +201,8 @@ def force_visible_on_visible_notify(widget, *args):
 
 
 def put_context_menu(widget: Gtk.Widget, popover: Gtk.Popover):
-    popover.set_parent(widget)
+    if not popover.get_parent():
+        popover.set_parent(widget)
 
     def show_at(x=None, y=None):
         if x is not None and y is not None:
