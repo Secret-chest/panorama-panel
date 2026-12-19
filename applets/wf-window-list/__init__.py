@@ -735,8 +735,6 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.action_group.insert(maximise_action)
         self.insert_action_group("groupbutton", self.action_group)
 
-        self.insert_action_group("button", self.action_group)
-
         self.on_reorder(self.window_group)
 
     def close_associated(self, controller, n_presses, x, y):
