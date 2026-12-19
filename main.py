@@ -272,11 +272,11 @@ class Panel(Gtk.Window):
         self.set_size(self.size)
         self.set_autohide(self.autohide, self.hide_time)
 
-    def shutdown(self):
+    def shutdown(self, app):
         for area in (self.left_area, self.centre_area, self.right_area):
             applet = area.get_first_child()
             while applet is not None:
-                applet.shutdown(self.get_application())
+                applet.shutdown(app)
 
                 applet = applet.get_next_sibling()
         self.destroy()
@@ -683,7 +683,7 @@ class PanoramaPanel(Gtk.Application):
         new_panels = []
         for panel in self.panels:
             if panel.monitor_name == output_name:
-                panel.shutdown()
+                panel.shutdown(self)
             else:
                 new_panels.append(panel)
         self.panels = new_panels
