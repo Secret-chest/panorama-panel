@@ -321,10 +321,7 @@ class WindowGroup(GObject.Object):
 
     def append(self, window: WindowModel):
         self.windows.append(window)
-        # TODO a better algorithm for this.
-        if len(self.windows) != 1:
-            window.window_state = window.window_state.minimising()
-        else:
+        if not window.window_state.minimised:
             self.emit("select", window)
         self.emit("reordering")
 
