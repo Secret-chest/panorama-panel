@@ -1093,11 +1093,13 @@ class WFWindowList(panorama_panel.Applet):
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
         child = self.get_first_child()
         while child:
-            if isinstance(child, WindowButton):
+            if isinstance(child, WindowButton) and child is not button:
                 allocation = child.get_allocation()
                 child_x, child_y = child.translate_coordinates(self, 0, 0)
                 if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
                     fraction = (x - child_x) / allocation.width
+                    if self.get_default_direction() == Gtk.TextDirection.RTL:
+                        fraction = 1 - fraction
                 else:
                     fraction = (y - child_y) / allocation.height
                 if fraction < 0.5:
@@ -1386,11 +1388,13 @@ class GroupingWFWindowList(panorama_panel.Applet):
         # Probably we could use the assumption that buttons are homogeneous here for efficiency
         child = self.get_first_child()
         while child:
-            if isinstance(child, WindowGroupButton):
+            if isinstance(child, WindowGroupButton) and child is not button:
                 allocation = child.get_allocation()
                 child_x, child_y = child.translate_coordinates(self, 0, 0)
                 if self.get_orientation() == Gtk.Orientation.HORIZONTAL:
                     fraction = (x - child_x) / allocation.width
+                    if self.get_default_direction() == Gtk.TextDirection.RTL:
+                        fraction = 1 - fraction
                 else:
                     fraction = (y - child_y) / allocation.height
                 if fraction <= 0.25:
