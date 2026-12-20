@@ -228,26 +228,23 @@ class WindowModel(GObject.Object):
         self.seat_box = seat_box
         self.group = group
 
-    def _new_window_state(self, *args):
-        if self._window_state.minimised:
-            self._handle.set_minimized()
-        else:
-            self._handle.unset_minimized()
-        if self._window_state.maximised:
-            self._handle.set_maximized()
-        else:
-            self._handle.unset_maximized()
-        if self._window_state.focused and self.seat_box.value is not None:
-            self._handle.activate(self.seat_box.value)
-
     @GObject.Property(type=object)
     def window_state(self):
         return self._window_state
 
     @window_state.setter
     def window_state(self, value):
+        if not self._window_state.minimised and value.minimised:
+            self._handle.set_minimized()
+        elif self._window_state.minimised and not value.minimised:
+            self._handle.unset_minimized()
+        if not self._window_state.maximised and value.maximised:
+            self._handle.set_maximized()
+        elif self._window_state.maximised and not value.maximised:
+            self._handle.unset_maximized()
+        if not self._window_state.focused and value.focused and self.seat_box.value is not None:
+            self._handle.activate(self.seat_box.value)
         self._window_state = value
-        self._new_window_state()
 
     @GObject.Property(type=str)
     def title(self):
@@ -307,13 +304,10 @@ class WindowGroup(GObject.Object):
 
     @GObject.Signal(arg_types=(object,))
     def select(self, window):
-        previously_minimised = self.selected.window_state.minimised if self.selected is not None else True
         if self.selected is not window:
             if self.selected is not None:
                 self.selected.window_state = self.selected.window_state.minimising()
             self.selected = window
-            if not previously_minimised:
-                self.selected.window_state = self.selected.window_state.activating()
 
     def append(self, window: WindowModel):
         self.windows.append(window)
