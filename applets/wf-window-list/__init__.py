@@ -323,13 +323,19 @@ class WindowGroup(GObject.Object):
         self.emit("reordering")
         self.emit("inserted_after", window, previous_window)
 
+    def insert_after(self, window: WindowModel, previous: WindowModel):
+        previous_index = self.windows.index(previous) if previous is not None else -1
+        self.windows.insert(previous_index + 1, window)
+        self.emit("reordering")
+        self.emit("inserted_after", window, previous)
+
     def remove(self, window: WindowModel):
         i = self.windows.index(window)
         if i == len(self.windows) - 1:
             i = -1
         self.windows.remove(window)
         if self.selected is window:
-            self.selected = None if not self.windows else self.windows[i]
+            self.emit("select", None if not self.windows else self.windows[i])
         self.emit("reordering")
         self.emit("removed", window)
 
@@ -735,6 +741,11 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.action_group.insert(maximise_action)
         self.insert_action_group("groupbutton", self.action_group)
 
+        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
+        self.drop_target.set_gtypes([GObject.TYPE_UINT64])
+        self.drop_target.connect("drop", self.drop_button)
+        self.member_list.add_controller(self.drop_target)
+
         self.on_reorder(self.window_group)
 
     def close_associated(self, controller, n_presses, x, y):
@@ -928,6 +939,36 @@ class WindowGroupButton(Gtk.ToggleButton):
     def on_new_state(self, *args):
         self.sync_with_window_state(self.window.window_state)
 
+    def drop_button(self, drop_target: Gtk.DropTarget, value: int, x: float, y: float):
+        button: WindowButton = self.get_root().get_application().drags.pop(value)
+        if button.get_parent() is not self.member_list:
+            # Prevent dropping a button from another window list
+            return False
+
+        self.window_group.remove(button.window)
+        # Find the position where to insert the button
+        # Probably we could use the assumption that buttons are homogeneous here for efficiency
+        child = self.member_list.get_first_child()
+        previous_child = None
+        while child:
+            if isinstance(child, WindowButton) and child is not button:
+                allocation = child.get_allocation()
+                child_x, child_y = child.translate_coordinates(self.member_list, 0, 0)
+                fraction = (y - child_y) / allocation.height
+                if fraction < 0.5:
+                    self.window_group.insert_after(
+                            button.window,
+                            previous_child.window if previous_child is not None else None
+                    )
+                    break
+            previous_child = child
+            child = child.get_next_sibling()
+        else:
+            # self.append(button)
+            self.window_group.append(button.window)
+
+        return True
+
 
 class WFWindowList(panorama_panel.Applet):
     name = _("Wayfire window list")
@@ -981,7 +1022,6 @@ class WFWindowList(panorama_panel.Applet):
         self.drop_target = Gtk.DropTarget.new(GObject.TYPE_UINT64, Gdk.DragAction.MOVE)
         self.drop_target.set_gtypes([GObject.TYPE_UINT64])
         self.drop_target.connect("drop", self.drop_button)
-
         self.add_controller(self.drop_target)
 
     @classmethod
