@@ -302,6 +302,12 @@ class WindowGroup(GObject.Object):
     @GObject.Signal
     def reordering(self): pass
 
+    @GObject.Signal(arg_types=(object, object))
+    def inserted_after(self, window, previous): pass
+
+    @GObject.Signal(arg_types=(object,))
+    def removed(self, window): pass
+
     @GObject.Signal(arg_types=(object,))
     def select(self, window):
         if self.selected is not window:
@@ -310,10 +316,12 @@ class WindowGroup(GObject.Object):
             self.selected = window
 
     def append(self, window: WindowModel):
+        previous_window = self.windows[-1] if self.windows else None
         self.windows.append(window)
         if not window.window_state.minimised:
             self.emit("select", window)
         self.emit("reordering")
+        self.emit("inserted_after", window, previous_window)
 
     def remove(self, window: WindowModel):
         i = self.windows.index(window)
@@ -323,6 +331,7 @@ class WindowGroup(GObject.Object):
         if self.selected is window:
             self.selected = None if not self.windows else self.windows[i]
         self.emit("reordering")
+        self.emit("removed", window)
 
 
 class WindowListForeignToplevelDelegate(GObject.Object):
@@ -653,7 +662,9 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.scroller.set_child(self.member_list)
         self.list_popover.set_child(self.scroller)
 
-        self.window_group.connect("reordering", self.on_reorder)
+        # self.window_group.connect("reordering", self.on_reorder)
+        self.window_group.connect("inserted_after", self.on_insert_after)
+        self.window_group.connect("removed", self.on_remove)
         self.window_group.connect("select", self.on_select)
 
         self.on_select(self.window_group, self.window_group.selected)
@@ -690,6 +701,7 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.popover_menu.set_halign(Gtk.Align.END)
         panorama_panel.track_popover(self.popover_menu)
         panorama_panel.put_context_menu(self, self.popover_menu)
+        self.window_buttons: dict[WindowModel, WindowButton] = {}
 
         self.action_group = Gio.SimpleActionGroup()
         close_action = Gio.SimpleAction.new("close")
@@ -792,13 +804,30 @@ class WindowGroupButton(Gtk.ToggleButton):
             child = next_child
         for window in group.windows:
             window_button = WindowButton(window, self.window_list)
+            self.window_buttons[window] = window_button
             self.member_list.append(window_button)
 
+        self.set_size_badge()
+
+    def set_size_badge(self):
         if len(self.window_group.windows) > 1:
             self.size_badge.set_label(locale.format_string("%d", len(self.window_group.windows)))
             self.size_badge.set_visible(True)
         else:
             self.size_badge.set_visible(False)
+
+    def on_insert_after(self, group, window: WindowModel, previous: typing.Optional[WindowModel]):
+        button = WindowButton(window, self.window_list)
+        self.window_buttons[window] = button
+        previous_button = self.window_buttons[previous] if previous is not None else previous
+        button.insert_after(self.member_list, previous_button)
+        self.set_size_badge()
+
+    def on_remove(self, group, window: WindowModel):
+        button = self.window_buttons[window]
+        self.window_buttons.pop(window)
+        button.unparent()
+        self.set_size_badge()
 
     def set_rectangle(self):
         if not self.is_visible():
