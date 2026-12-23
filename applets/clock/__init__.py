@@ -141,7 +141,7 @@ class ClockApplet(panorama_panel.Applet):
         datetime = GLib.DateTime.new_now_local()
         formatted_time = datetime.format(self.formatting)
         if formatted_time is not None:
-            self.label.set_text(datetime.format(self.formatting))
+            self.label.set_text(formatted_time)
         else:
             self.label.set_text(_("Invalid time formatting"))
             return False

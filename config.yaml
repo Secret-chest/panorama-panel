@@ -62,7 +62,6 @@ panels:
         icon_size: 24
     centre: []
     right:
-#    - IndicatorApplet: {}
     - BatteryMonitor:
         icon_size: 24
         low_threshold: 0.15
@@ -90,9 +89,11 @@ panels:
   can_capture_keyboard: true
   applets:
     left:
-      - GroupingWFWindowList:
-          max_button_width: 256.0
-          show_only_this_wf_workspace: true
-          show_only_this_output: true
+    - GroupingWFWindowList:
+        max_button_width: 256.0
+        show_only_this_wf_workspace: true
+        show_only_this_output: true
+        max_list_height: 576
+        scroll_threshold: 24
     centre: []
     right: []
