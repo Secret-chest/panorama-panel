@@ -502,8 +502,8 @@ class WindowButton(Gtk.ToggleButton):
         self.menu.append(_("_Close"), "button.close")
         self.menu.append(_("Window list _options"), "applet.options")
         self.popover_menu = Gtk.PopoverMenu.new_from_model(self.menu)
-        self.popover_menu.set_parent(self)
         self.popover_menu.set_flags(Gtk.PopoverMenuFlags.NESTED)
+        self.popover_menu.set_parent(self)
         self.popover_menu.set_has_arrow(False)
         self.popover_menu.set_halign(Gtk.Align.END)
         panorama_panel.track_popover(self.popover_menu)
@@ -1195,6 +1195,13 @@ class WFWindowList(panorama_panel.Applet):
             self.my_output = output
 
     def set_all_rectangles(self):
+        if self.get_root().get_native().get_surface():
+            wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                    ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                            self.get_root().get_native().get_surface().__gpointer__, None)))
+            self.wl_surface = WlSurface()
+            self.wl_surface._ptr = wl_surface_ptr
+
         child = self.get_first_child()
         while child is not None and self.wl_surface:
             if isinstance(child, WindowButton):
@@ -1409,6 +1416,13 @@ class GroupingWFWindowList(panorama_panel.Applet):
         GLib.idle_add(self.set_all_rectangles)
 
     def set_all_rectangles(self):
+        if self.get_root().get_native().get_surface():
+            wl_surface_ptr = gtk.gdk_wayland_surface_get_wl_surface(
+                    ffi.cast("void *", ctypes.pythonapi.PyCapsule_GetPointer(
+                            self.get_root().get_native().get_surface().__gpointer__, None)))
+            self.wl_surface = WlSurface()
+            self.wl_surface._ptr = wl_surface_ptr
+
         child = self.get_first_child()
         while child is not None and self.wl_surface is not None:
             if isinstance(child, WindowGroupButton):

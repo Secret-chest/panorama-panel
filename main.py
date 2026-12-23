@@ -616,6 +616,8 @@ class PanoramaPanel(Gtk.Application):
 
     def receive_output_name(self, output: WlOutput, name: str):
         output.name = name
+        if output.name.startswith("NOOP"):
+            return
         self.wl_output_ids.add(output.global_name)
         GLib.idle_add(self.generate_panels, output, output.name)
         if not self.foreign_toplevel_manager:
