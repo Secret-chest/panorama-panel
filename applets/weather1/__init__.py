@@ -36,6 +36,12 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gio, Gdk
 
 
+module_directory = Path(__file__).resolve().parent
+
+locale.bindtextdomain("panorama-panel-weather", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-panel-weather", x)
+
+
 weather_location = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "owf"
 
 
@@ -60,8 +66,8 @@ class IconPosition(enum.Enum):
 
 
 class SimpleWeatherApplet(panorama_panel.Applet):
-    name = "Weather"
-    description = "Read the current weather conditions (requires script such as https://github.com/WayfireWM/wf-shell/blob/wf-panel-weather-widget/data/weather-fetch.py)"
+    name = _("Weather")
+    description = _("Read the current weather conditions (requires script such as https://github.com/WayfireWM/wf-shell/blob/wf-panel-weather-widget/data/weather-fetch.py)")
     icon = Gio.ThemedIcon.new("weather-overcast")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
@@ -79,7 +85,7 @@ class SimpleWeatherApplet(panorama_panel.Applet):
             self.prepend(self.icon)
 
         if not weather_location.exists():
-            dialog = Gtk.AlertDialog(message="Do you have the weather updater script?")
+            dialog = Gtk.AlertDialog(message=_("Do you have the weather updater script?"))
             return
 
         self.update_weather_data()
