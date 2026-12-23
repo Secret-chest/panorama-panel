@@ -19,7 +19,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 __all__ = [
     "Box", "WindowState", "WindowModel", "WindowGroup",
-    "WindowListForeignToplevelDelegate"
+    "WindowListForeignToplevelDelegate", "ensure_delegate"
 ]
 
 import dataclasses
@@ -323,3 +323,14 @@ class WindowListForeignToplevelDelegate(GObject.Object):
         self.windows_ordered.remove(self.windows_by_handle[handle])
         self.emit("closed", self.windows_by_handle[handle])
         self.windows_by_handle.pop(handle)
+
+
+def ensure_delegate(application) -> WindowListForeignToplevelDelegate:
+    if not hasattr(application, "wf_window_list_toplevel_delegate"):
+        application.wf_window_list_toplevel_delegate = \
+            WindowListForeignToplevelDelegate()
+        application.foreign_toplevel_delegates.append(
+                application.wf_window_list_toplevel_delegate
+        )
+    return application.wf_window_list_toplevel_delegate
+
