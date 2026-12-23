@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-04 11:13+0300\n"
+"POT-Creation-Date: 2026-12-23 22:41+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,68 +17,84 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: main.py:352
+#: main.py:233
 msgid "Open _manager"
 msgstr ""
 
-#: panel-configurator.ui:40
+#: main.py:234
+msgid "_Applets"
+msgstr ""
+
+#: main.py:557
+msgid "Trigger an action which can be processed by the applets"
+msgstr ""
+
+#: main.py:558
+msgid "NAME"
+msgstr ""
+
+#: applet-listing.ui:6
+msgid "Applets"
+msgstr ""
+
+#: panel-configurator.ui:39
 msgid "Thic_kness"
 msgstr ""
 
-#: panel-configurator.ui:76
+#: panel-configurator.ui:75
 msgid ""
 "Depending on your theme and your applets, the panel may be larger than the "
 "set size."
 msgstr ""
 
-#: panel-configurator.ui:98
+#: panel-configurator.ui:97
 msgid "Automatically _hide"
 msgstr ""
 
-#: panel-configurator.ui:117
+#: panel-configurator.ui:116
 msgid "Only show the panel while the cursor is over it or a menu is being used"
 msgstr ""
 
-#: panel-configurator.ui:139
+#: panel-configurator.ui:138
 msgid "_Top"
 msgstr ""
 
-#: panel-configurator.ui:153
+#: panel-configurator.ui:152
 msgid "_Left"
 msgstr ""
 
-#: panel-configurator.ui:167
+#: panel-configurator.ui:166
 msgid "_Bottom"
 msgstr ""
 
-#: panel-configurator.ui:181
+#: panel-configurator.ui:180
 msgid "_Right"
 msgstr ""
 
-#: panel-configurator.ui:194
+#: panel-configurator.ui:193
 msgid "_Monitor number: "
 msgstr ""
 
-#: panel-manager.ui:25
+#: panel-manager.ui:24
 msgid "Panel management"
 msgstr ""
 
-#: panel-manager.ui:39
+#: panel-manager.ui:38
 msgid "Next panel"
 msgstr ""
 
-#: panel-manager.ui:47
+#: panel-manager.ui:46
 msgid "Previous panel"
 msgstr ""
 
-#: panel-manager.ui:78
+#: panel-manager.ui:77
 msgid "_Save settings now"
 msgstr ""
 
-#: panel-manager.ui:79
+#: panel-manager.ui:78
 msgid "The configuration is also saved when exiting the app."
 msgstr ""
 
-#: panel-manager.ui:93
+#: panel-manager.ui:92
 msgid "Panel _editing mode"
 msgstr ""
