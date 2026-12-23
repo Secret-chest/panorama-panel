@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 """
 
 import os
+import locale
 import subprocess
 from pathlib import Path
 import panorama_panel
@@ -27,9 +28,14 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gio, GioUnix, Gdk
 
 
+module_directory = Path(__file__).resolve().parent
+locale.bindtextdomain("panorama-panel-launchers", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-panel-launchers", x)
+
+
 class CommandButton(panorama_panel.Applet):
-    name = "Command button"
-    description = "Run a command when clicked"
+    name = _("Command button")
+    description = _("Run a command when clicked")
     icon = Gio.ThemedIcon.new("utilities-terminal")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
@@ -60,8 +66,8 @@ class CommandButton(panorama_panel.Applet):
 
 
 class DesktopFileButton(panorama_panel.Applet):
-    name = "Desktop file button"
-    description = "Launch a desktop file when clicked"
+    name = _("Desktop file button")
+    description = _("Launch a desktop file when clicked")
     icon = Gio.ThemedIcon.new("applications-other")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
