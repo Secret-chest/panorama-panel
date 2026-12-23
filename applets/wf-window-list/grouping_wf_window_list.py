@@ -141,7 +141,12 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
         self.regenerate_buttons(delegate)
 
-        delegate.connect("reordering_groups", self.regenerate_buttons)
+        panorama_panel.connect_object(
+                delegate,
+                "reordering_groups",
+                GroupingWFWindowList.regenerate_buttons,
+                self
+        )
 
     def regenerate_buttons(self, delegate):
         def is_in_workspace(window):

@@ -1,4 +1,8 @@
+import weakref
+import types
+
 import gi
+
 gi.require_version("Gtk", "4.0")
 
 from gi.repository import Gtk, Gdk, Gio, GObject, GLib, Gtk4LayerShell
@@ -246,3 +250,31 @@ def put_context_menu(widget: Gtk.Widget, popover: Gtk.Popover):
     action = Gtk.CallbackAction.new(lambda *args: show_at())
     shortcuts.add_shortcut(Gtk.Shortcut.new(trigger, action))
     widget.add_controller(shortcuts)
+
+
+def connect_object(
+        emitter: GObject.GObject, detailed_signal: str,
+        callback: Callable, instance: GObject.Object, *args
+):
+    if (isinstance(callback, types.MethodType)
+            and callback.__self__ is instance):
+        callback = callback.__func__
+
+    instance_ref = weakref.ref(instance)
+    emitter_ref = weakref.ref(emitter)
+    handler_id = None
+
+    def proxy(*callback_args):
+        self = instance_ref()
+        if self is not None:
+            return callback(self, *callback_args, *args)
+        return None
+
+    def on_finalise():
+        source: GObject.Object = emitter_ref()
+        if source is not None and handler_id is not None:
+            source.disconnect(handler_id)
+
+    handler_id = emitter.connect(detailed_signal, proxy)
+    instance.weak_ref(on_finalise)
+    return handler_id

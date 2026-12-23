@@ -127,8 +127,18 @@ class WFWindowList(panorama_panel.Applet):
 
         self.regenerate_buttons(delegate)
 
-        delegate.connect("reordering", self.regenerate_buttons)
-        delegate.connect("state", self.focus_from_state)
+        panorama_panel.connect_object(
+                delegate,
+                "reordering",
+                WFWindowList.regenerate_buttons,
+                self
+        )
+        panorama_panel.connect_object(
+                delegate,
+                "state",
+                WFWindowList.focus_from_state,
+                self
+        )
 
     def focus_from_state(self, delegate, window, state):
         if window in self.toplevel_buttons:

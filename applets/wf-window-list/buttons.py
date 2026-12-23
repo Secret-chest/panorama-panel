@@ -121,8 +121,8 @@ class WindowButton(Gtk.ToggleButton):
         self.previously_minimised = False
         self.on_new_app_id()
         self.on_new_state()
-        self.window.connect("notify::app-id", self.on_new_app_id)
-        self.window.connect("notify::window-state", self.on_new_state)
+        panorama_panel.connect_object(self.window, "notify::app-id", WindowButton.on_new_app_id, self)
+        panorama_panel.connect_object(self.window, "notify::window-state", WindowButton.on_new_state, self)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -265,7 +265,7 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.app_id_connection = None
         self.title_tooltip_binding = None
         self.title_label_binding = None
-        self.window = None
+        self.window: typing.Optional[GObject.Object] = None
         self.previously_minimised = False
 
         self.label = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, hexpand=True, xalign=0, halign=Gtk.Align.START)
@@ -308,9 +308,9 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.scroller.set_child(self.member_list)
         self.list_popover.set_child(self.scroller)
 
-        self.window_group.connect("inserted_after", self.on_insert_after)
-        self.window_group.connect("removed", self.on_remove)
-        self.window_group.connect("select", self.on_select)
+        panorama_panel.connect_object(self.window_group, "inserted_after", WindowGroupButton.on_insert_after, self)
+        panorama_panel.connect_object(self.window_group, "removed", WindowGroupButton.on_remove, self)
+        panorama_panel.connect_object(self.window_group, "select", WindowGroupButton.on_select, self)
 
         self.on_select(self.window_group, self.window_group.selected)
 
@@ -533,7 +533,7 @@ class WindowGroupButton(Gtk.ToggleButton):
 
     def on_select(self, group, window):
         if window is None or window == self.window:
-            return False
+            return
 
         if self.title_label_binding is not None:
             self.title_label_binding.unbind()
@@ -560,8 +560,18 @@ class WindowGroupButton(Gtk.ToggleButton):
 
         self.on_new_app_id()
         self.on_new_state()
-        self.app_id_connection = self.window.connect("notify::app-id", self.on_new_app_id)
-        self.window_state_connection = self.window.connect("notify::window-state", self.on_new_state)
+        self.app_id_connection = panorama_panel.connect_object(
+                self.window,
+                "notify::app-id",
+                WindowGroupButton.on_new_app_id,
+                self
+        )
+        self.window_state_connection = panorama_panel.connect_object(
+                self.window,
+                "notify::window-state",
+                WindowGroupButton.on_new_state,
+                self
+        )
 
     def on_new_app_id(self, *args):
         self.set_icon_from_app_id(self.window.app_id)
