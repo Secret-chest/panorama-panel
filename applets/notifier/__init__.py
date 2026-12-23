@@ -33,8 +33,8 @@ from gi.repository import Gtk, Gdk, GLib, Gio
 
 module_directory = Path(__file__).resolve().parent
 
-locale.bindtextdomain("panorama-app-menu", module_directory / "locale")
-_ = lambda x: locale.dgettext("panorama-app-menu", x)
+locale.bindtextdomain("panorama-panel-notifier", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-panel-notifier", x)
 
 
 custom_css = """
