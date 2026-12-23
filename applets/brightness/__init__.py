@@ -30,8 +30,8 @@ from gi.repository import Gtk, GLib, Gio
 
 
 module_directory = Path(__file__).resolve().parent
-locale.bindtextdomain("panorama-panel-file-listing", module_directory / "locale")
-_ = lambda x: locale.dgettext("panorama-panel-file-listing", x)
+locale.bindtextdomain("panorama-panel-brightness", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-panel-brightness", x)
 
 
 def open_file_and_read_int(path: Path):
@@ -42,6 +42,7 @@ def open_file_and_read_int(path: Path):
 class ScreenBrightness(panorama_panel.Applet):
     name = _("Brightness")
     description = _("Control display brightness")
+    icon = Gio.ThemedIcon.new("display-brightness")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
         super().__init__(orientation=orientation, config=config, **kwargs)
