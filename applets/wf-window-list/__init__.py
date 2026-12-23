@@ -189,8 +189,6 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
 
     def do_measure(self, widget, orientation, for_size):
         child = widget.get_first_child()
-        # if child is None:
-        #     return 0, 0, 0, 0
 
         if orientation == Gtk.Orientation.HORIZONTAL:
             min_width, nat_width, min_baseline, nat_baseline = child.measure(Gtk.Orientation.HORIZONTAL, for_size)
@@ -668,7 +666,6 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.scroller.set_child(self.member_list)
         self.list_popover.set_child(self.scroller)
 
-        # self.window_group.connect("reordering", self.on_reorder)
         self.window_group.connect("inserted_after", self.on_insert_after)
         self.window_group.connect("removed", self.on_remove)
         self.window_group.connect("select", self.on_select)
@@ -964,7 +961,6 @@ class WindowGroupButton(Gtk.ToggleButton):
             previous_child = child
             child = child.get_next_sibling()
         else:
-            # self.append(button)
             self.window_group.append(button.window)
 
         return True
@@ -999,7 +995,6 @@ class WFWindowList(panorama_panel.Applet):
         self.wl_seat: WlSeat = None
         self.output = None
         self.wl_shm: WlShmPool = None
-        #self.manager = None
         self.screencopy_manager = None
         self.live_preview_output_name = None
 
@@ -1143,7 +1138,6 @@ class WFWindowList(panorama_panel.Applet):
             # Prevent dropping a button from another window list
             return False
 
-        #self.remove(button)
         delegate = ensure_delegate(self.get_root().get_application())
         delegate.windows_ordered.remove(button.window)
         # Find the position where to insert the button
@@ -1165,16 +1159,12 @@ class WFWindowList(panorama_panel.Applet):
                     break
             child = child.get_next_sibling()
         else:
-            # self.append(button)
             delegate.windows_ordered.append(button.window)
         delegate.emit("reordering")
 
         return True
 
     def get_wl_resources(self, widget):
-        # if self.wf_socket is not None:
-        #     self.filter_to_wf_workspace()
-
         if self.wl_shm:
             return
 
@@ -1237,10 +1227,6 @@ class WFWindowList(panorama_panel.Applet):
 
     def update_workspace_filter(self, checkbutton):
         self.show_only_this_wf_workspace = checkbutton.get_active()
-        # if checkbutton.get_active():
-        #     self.filter_to_wf_workspace()
-        # else:
-        #     self.remove_workspace_filtering()
         self.regenerate_buttons(ensure_delegate(self.get_root().get_application()))
 
     def update_button_options(self, adjustment):
@@ -1305,7 +1291,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
         self.wl_seat: WlSeat = None
         self.output = None
         self.wl_shm: WlShmPool = None
-        #self.manager = None
         self.screencopy_manager = None
         self.live_preview_output_name = None
 
@@ -1511,7 +1496,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
             child = child.get_next_sibling()
         else:
-            # self.append(button)
             if isinstance(button, WindowGroupButton):
                 delegate.window_groups.remove(button.window_group)
                 delegate.window_groups.append(button.window_group)
@@ -1530,9 +1514,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
         return True
 
     def get_wl_resources(self, widget):
-        # if self.wf_socket is not None:
-        #     self.filter_to_wf_workspace()
-
         if self.wl_shm:
             return
 
@@ -1578,10 +1559,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
     def update_workspace_filter(self, checkbutton):
         self.show_only_this_wf_workspace = checkbutton.get_active()
-        # if checkbutton.get_active():
-        #     self.filter_to_wf_workspace()
-        # else:
-        #     self.remove_workspace_filtering()
         self.regenerate_buttons(ensure_delegate(self.application))
 
     def update_button_options(self, adjustment):
