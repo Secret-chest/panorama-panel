@@ -232,6 +232,9 @@ class GroupingWFWindowList(panorama_panel.Applet):
         if button.window_list is not self:
             # Prevent dropping a button from another window list
             return False
+        # Since the original button has disappeared, reset the
+        # rectangles to reflect the shifting of the others.
+        self.set_all_rectangles()
         delegate = ensure_delegate(self.application)
         # Find the position where to insert the button
         # Probably we could use the assumption that buttons are homogeneous here for efficiency

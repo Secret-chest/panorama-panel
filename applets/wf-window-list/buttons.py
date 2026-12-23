@@ -82,9 +82,7 @@ class WindowButtonLayoutManager(Gtk.LayoutManager):
                 child.allocate(alloc.width, alloc.height, baseline)
             child = child.get_next_sibling()
         if (alloc.width > 0 and alloc.height > 0
-                and self.button.window_list.wl_surface
-                and not self.button.window_list
-                        .is_grouping_window_list):
+                and self.button.window_list.wl_surface):
             self.button.set_rectangle()
 
 
@@ -249,7 +247,19 @@ class WindowButton(Gtk.ToggleButton):
             self.minimise_associated()
 
     def set_rectangle(self):
-        self.window.set_rectangle(self.window_list.wl_surface, *get_widget_rect(self))
+        if self.window_list.is_grouping_window_list:
+            # This depends on the widget layout.
+            assert isinstance(self.get_native(), Gtk.Widget)
+            if isinstance(self.get_native(), Gtk.Widget):
+                self.window.set_rectangle(
+                        self.window_list.wl_surface,
+                        *get_widget_rect(self.get_native().get_parent())
+                )
+        else:
+            self.window.set_rectangle(
+                    self.window_list.wl_surface,
+                    *get_widget_rect(self)
+            )
 
 
 class MemberPopover(Gtk.Popover):
