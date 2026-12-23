@@ -989,7 +989,6 @@ class WFWindowList(panorama_panel.Applet):
         self.icon_size = config.get("icon_size", 24)
 
         self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
-        self.toplevel_buttons_by_wf_id: dict[int, WindowButton] = {}
         # This button doesn't belong to any window but is used for the button group and to be
         # selected when no window is focused
         self.initial_button = Gtk.ToggleButton()
@@ -1087,20 +1086,21 @@ class WFWindowList(panorama_panel.Applet):
 
         for button in self.toplevel_buttons.values():
             self.remove(button)
+        old_toplevel_buttons = self.toplevel_buttons
         self.toplevel_buttons = {}
-        self.toplevel_buttons_by_wf_id = {}
 
         for window in delegate.windows_ordered:
             if ((not self.show_only_this_output
                     or self.my_output in window.outputs)
                     and is_in_workspace(window)):
-                button = WindowButton(window, self)
-                button.set_group(self.initial_button)
-                button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
+                if window not in old_toplevel_buttons:
+                    button = WindowButton(window, self)
+                    button.set_group(self.initial_button)
+                    button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
+                else:
+                    button = old_toplevel_buttons[window]
                 self.toplevel_buttons[window] = button
-                if window.wf_ipc_id:
-                    self.toplevel_buttons_by_wf_id[window.wf_ipc_id] = window
-                    self.toplevel_buttons_by_wf_id[window.wf_ipc_id] = window
+                button.set_visible(True)
                 self.append(button)
 
                 if window.window_state.focused:
@@ -1143,7 +1143,7 @@ class WFWindowList(panorama_panel.Applet):
             # Prevent dropping a button from another window list
             return False
 
-        self.remove(button)
+        #self.remove(button)
         delegate = ensure_delegate(self.get_root().get_application())
         delegate.windows_ordered.remove(button.window)
         # Find the position where to insert the button
@@ -1393,13 +1393,17 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
         for button in self.group_buttons.values():
             self.remove(button)
+        old_group_buttons = self.group_buttons
         self.group_buttons = {}
 
         for group in delegate.window_groups:
             if any(is_in_workspace(window) for window in group.windows):
-                button = WindowGroupButton(group, self, is_in_workspace, self.my_output)
-                button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
-                button.on_reorder(group)
+                if group not in old_group_buttons:
+                    button = WindowGroupButton(group, self, is_in_workspace, self.my_output)
+                    button.set_layout_manager(WindowButtonLayoutManager(self.window_button_options, button))
+                else:
+                    button = old_group_buttons[group]
+                button.set_visible(True)
                 self.append(button)
                 self.group_buttons[group] = button
 
