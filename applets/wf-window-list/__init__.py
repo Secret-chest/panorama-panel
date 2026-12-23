@@ -1235,11 +1235,6 @@ class WFWindowList(panorama_panel.Applet):
             self.options_window.connect("close-request", reset_window)
         self.options_window.present()
 
-    def remove_workspace_filtering(self):
-        for button in self.toplevel_buttons.values():
-            if button.get_parent() is None:
-                self.append(button)
-
     def update_workspace_filter(self, checkbutton):
         self.show_only_this_wf_workspace = checkbutton.get_active()
         # if checkbutton.get_active():
@@ -1302,9 +1297,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
         self.show_only_this_wf_workspace = config.get("show_only_this_wf_workspace", True)
         self.show_only_this_output = config.get("show_only_this_output", True)
         self.icon_size = config.get("icon_size", 24)
-
-        self.toplevel_buttons: dict[ZwlrForeignToplevelHandleV1, WindowButton] = {}
-        self.toplevel_buttons_by_wf_id: dict[int, WindowButton] = {}
         self.group_buttons: dict[WindowGroup, WindowGroupButton] = {}
 
         self.my_output: WlOutput = None
@@ -1401,8 +1393,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
 
         for button in self.group_buttons.values():
             self.remove(button)
-        self.toplevel_buttons = {}
-        self.toplevel_buttons_by_wf_id = {}
         self.group_buttons = {}
 
         for group in delegate.window_groups:
@@ -1582,11 +1572,6 @@ class GroupingWFWindowList(panorama_panel.Applet):
             self.options_window.connect("close-request", reset_window)
         self.options_window.present()
 
-    def remove_workspace_filtering(self):
-        for button in self.toplevel_buttons.values():
-            if button.get_parent() is None:
-                self.append(button)
-
     def update_workspace_filter(self, checkbutton):
         self.show_only_this_wf_workspace = checkbutton.get_active()
         # if checkbutton.get_active():
@@ -1616,11 +1601,11 @@ class GroupingWFWindowList(panorama_panel.Applet):
         }
 
     def make_draggable(self):
-        for button in self.toplevel_buttons.values():
+        for button in self.group_buttons.values():
             button.remove_controller(button.drag_source)
             button.set_sensitive(False)
 
     def restore_drag(self):
-        for button in self.toplevel_buttons.values():
+        for button in self.group_buttons.values():
             button.add_controller(button.drag_source)
             button.set_sensitive(True)
