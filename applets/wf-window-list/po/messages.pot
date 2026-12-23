@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-15 23:40+0300\n"
+"POT-Creation-Date: 2026-12-23 11:25+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,27 +17,46 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: __init__.py:190
+#: buttons.py:138 buttons.py:337
 msgid "_Minimise"
 msgstr ""
 
-#: __init__.py:191
+#: buttons.py:139 buttons.py:338
 msgid "Ma_ximise"
 msgstr ""
 
-#: __init__.py:194
+#: buttons.py:142
 msgid "_Close"
 msgstr ""
 
-#: __init__.py:195 __init__.py:599
+#: buttons.py:143 buttons.py:341 grouping_wf_window_list.py:320
+#: wf_window_list.py:278
 msgid "Window list _options"
 msgstr ""
 
-#: __init__.py:301
+#: buttons.py:339
+msgid "_Close current"
+msgstr ""
+
+#: buttons.py:340
+msgid "Close _all"
+msgstr ""
+
+#: grouping_wf_window_list.py:43
+msgid "Grouping Wayfire window list"
+msgstr ""
+
+#: grouping_wf_window_list.py:44
+msgid ""
+"Window list with user-managed exclusive groups (for Wayfire and other "
+"wlroots compositors)"
+msgstr ""
+
+#: wf_window_list.py:42
 msgid "Wayfire window list"
 msgstr ""
 
-#: __init__.py:302
+#: wf_window_list.py:43
 msgid "Traditional window list (for Wayfire and other wlroots compositors)"
 msgstr ""
 

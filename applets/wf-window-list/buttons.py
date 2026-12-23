@@ -337,7 +337,7 @@ class WindowGroupButton(Gtk.ToggleButton):
         self.menu.append(_("_Minimise"), "groupbutton.minimise")
         self.menu.append(_("Ma_ximise"), "groupbutton.maximise")
         self.menu.append(_("_Close current"), "groupbutton.close")
-        self.menu.append(_("_Close all"), "groupbutton.close-all")
+        self.menu.append(_("Close _all"), "groupbutton.close-all")
         self.menu.append(_("Window list _options"), "applet.options")
         self.popover_menu = Gtk.PopoverMenu.new_from_model(self.menu)
         self.popover_menu.set_parent(self)
