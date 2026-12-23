@@ -22,6 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 import locale
+from pathlib import Path
 
 import panorama_panel
 
@@ -34,9 +35,16 @@ import asyncio
 import pulsectl
 import pulsectl_asyncio
 
+
+module_directory = Path(__file__).resolve().parent
+
+locale.bindtextdomain("panorama-panel-volume-control", module_directory / "locale")
+_ = lambda x: locale.dgettext("panorama-panel-volume-control", x)
+
+
 class Volume(panorama_panel.Applet):
-    name = "Volume"
-    description = "Volume applet"
+    name = _("Volume")
+    description = _("Output volume control applet")
     icon = Gio.ThemedIcon.new("audio-speakers")
 
     def __init__(self, orientation=Gtk.Orientation.HORIZONTAL, config=None, **kwargs):
@@ -261,7 +269,7 @@ class Volume(panorama_panel.Applet):
                     loop = asyncio.get_event_loop()
                     loop.create_task(self.idle_update_scale())
                 except pulsectl_asyncio.PulseOperationFailed:
-                    print(f"Could not retrieve info for sink index {event.index}")
+                    print(_("Could not retrieve info for sink index {index}").format(index=event.index))
 
     def get_config(self):
         return {
